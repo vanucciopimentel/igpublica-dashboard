@@ -182,6 +182,16 @@
     .responsible-add .form-field { flex: 1; }
     .responsible-add input { min-width: 0; }
     .responsible-add button { align-self: end; }
+    .auth-screen { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: var(--canvas); }
+    .auth-screen[hidden] { display: none; }
+    .auth-card { width: min(420px, 100%); padding: 28px; text-align: center; }
+    .auth-card img { width: min(220px, 80%); height: auto; margin: 0 auto 24px; }
+    .auth-card h1 { font-size: 22px; letter-spacing: -.4px; }
+    .auth-card p { margin: 10px 0 20px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .auth-error { min-height: 18px; margin: 12px 0 0 !important; color: var(--red) !important; font-size: 12px !important; }
+    .auth-user { max-width: 120px; overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .sync-status { color: var(--muted); font-size: 10px; white-space: nowrap; }
+    #sign-out[hidden], #auth-sign-out[hidden] { display: none; }
     @media (max-width: 1050px) {
       .app { grid-template-columns: 210px minmax(0, 1fr); }
       .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -221,6 +231,16 @@
   </style>
 </head>
 <body>
+  <div class="auth-screen" id="auth-screen">
+    <section class="card auth-card" aria-labelledby="auth-title">
+      <img src="igpublica-marca.png" alt="iGPública — Instituto de Gestão Pública">
+      <h1 id="auth-title">Painel de Gestão - Agrestina</h1>
+      <p>Acesse com a conta Google autorizada para consultar e atualizar os dados sincronizados.</p>
+      <button class="primary-button" id="google-sign-in" type="button">Entrar com Google</button>
+      <button class="secondary-button" id="auth-sign-out" type="button" hidden>Sair da outra conta</button>
+      <p class="auth-error" id="auth-error" role="alert" aria-live="polite"></p>
+    </section>
+  </div>
   <div class="app">
     <aside>
       <div class="brand"><img src="igpublica-marca.png" alt="iGPública — Instituto de Gestão Pública"></div>
@@ -250,6 +270,9 @@
         <div><div class="crumb">Workspace <span aria-hidden="true">/</span> Visão geral</div><h1>Painel de Gestão - Agrestina</h1></div>
         <div class="top-actions">
           <button class="icon-button" aria-label="Notificações">♧<span class="notification-dot"></span></button>
+          <span class="auth-user" id="auth-user" hidden></span>
+          <span class="sync-status" id="sync-status" hidden>Conectado ao Firestore</span>
+          <button class="secondary-button" id="sign-out" type="button" hidden>Sair</button>
           <button class="secondary-button" id="manage-data">⚙ Gerenciar dados</button>
           <button class="primary-button" id="new-project">＋ Novo projeto</button>
         </div>
@@ -352,7 +375,7 @@
       </section>
       <footer class="dashboard-footer">
         <div class="footer-brand"><img src="ig-marca.png" alt=""><span>Instituto de Gestão Pública</span></div>
-        <div class="footer-note">Dados demonstrativos · Não conectados a fontes reais</div>
+        <div class="footer-note">Dados sincronizados com Firebase · acesso restrito</div>
       </footer>
     </main>
   </div>
@@ -382,7 +405,7 @@
               <div class="form-field"><label for="project-late">Prazo atrasado?</label><select id="project-late"><option value="false">Não</option><option value="true">Sim</option></select></div>
             </div>
           </form>
-          <div class="data-footer"><button class="reset-button" id="reset-data" type="button">Restaurar dados demonstrativos</button><span>Os dados ficam salvos neste navegador.</span></div>
+          <div class="data-footer"><button class="reset-button" id="reset-data" type="button">Restaurar dados demonstrativos</button><span>Alterações sincronizadas pelo Firestore.</span></div>
         </div>
         <div class="admin-pane" id="responsibles-pane" hidden>
           <p class="responsible-hint">Cadastre os nomes disponíveis para atribuir a projetos. Não é possível remover alguém enquanto essa pessoa estiver vinculada a um projeto.</p>
@@ -415,7 +438,17 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+    import { doc, getDoc, getFirestore, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+    import { authorizedEmail, firebaseConfig } from "./firebase-config.js";
+
+    const firebaseApp = initializeApp(firebaseConfig);
+    const auth = getAuth(firebaseApp);
+    const firestore = getFirestore(firebaseApp);
+    const dashboardDocument = doc(firestore, "dashboards", "main");
+    const googleProvider = new GoogleAuthProvider();
     const DEFAULT_PROJECTS = [
       { id: "1", name: "Plataforma e-commerce", code: "PRJ-2025-012", owner: "Ana Martins", color: "#fce9e5", progress: 78, status: "active", budget: 48000, deadline: "18 Jun, 2025", late: false },
       { id: "2", name: "Redesign do aplicativo", code: "PRJ-2025-009", owner: "Lucas Ferreira", color: "#e8f4f3", progress: 52, status: "active", budget: 32500, deadline: "24 Jun, 2025", late: false },
@@ -431,28 +464,34 @@
     const STORAGE_KEY = "igpublica-dashboard-v1";
     const labels = { active: "Em andamento", planning: "Planejamento", completed: "Concluído" };
 
-    function loadData() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (saved && Array.isArray(saved.projects) && saved.indicators) {
-          const responsibles = Array.isArray(saved.responsibles)
-            ? saved.responsibles
-            : saved.projects.map(project => project.owner);
-          return {
-            projects: saved.projects,
-            indicators: { ...DEFAULT_INDICATORS, ...saved.indicators },
-            responsibles: [...new Set([...responsibles, ...saved.projects.map(project => project.owner)].filter(Boolean))]
-          };
-        }
-      } catch (_) {}
+    function normalizeData(saved) {
+      const projects = Array.isArray(saved.projects)
+        ? saved.projects
+        : DEFAULT_PROJECTS.map(project => ({ ...project }));
+      const responsibles = Array.isArray(saved.responsibles)
+        ? saved.responsibles
+        : projects.map(project => project.owner);
       return {
-        projects: DEFAULT_PROJECTS.map(project => ({ ...project })),
-        indicators: { ...DEFAULT_INDICATORS },
-        responsibles: [...DEFAULT_RESPONSIBLES]
+        projects,
+        indicators: { ...DEFAULT_INDICATORS, ...(saved.indicators || {}) },
+        responsibles: [...new Set([...responsibles, ...projects.map(project => project.owner)].filter(Boolean))]
       };
     }
 
-    let data = loadData();
+    function loadLocalData() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && typeof saved === "object") return normalizeData(saved);
+      } catch (_) {}
+      return normalizeData({
+        projects: DEFAULT_PROJECTS.map(project => ({ ...project })),
+        indicators: { ...DEFAULT_INDICATORS }
+      });
+    }
+
+    let data = loadLocalData();
+    let hasCloudAccess = false;
+    let unsubscribeDashboard = null;
     const rows = document.getElementById("project-rows");
     const search = document.getElementById("project-search");
     const filter = document.getElementById("status-filter");
@@ -475,8 +514,30 @@
       return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(value);
     }
 
-    function saveData() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    function setSyncStatus(message) {
+      document.getElementById("sync-status").textContent = message;
+    }
+
+    async function saveData() {
+      if (!hasCloudAccess) throw new Error("Firestore is not connected for this session.");
+      await setDoc(dashboardDocument, { ...data, updatedAt: new Date().toISOString() });
+      setSyncStatus("Sincronizado");
+    }
+
+    async function persistData(previousData) {
+      setSyncStatus("Salvando…");
+      try {
+        await saveData();
+        return true;
+      } catch (error) {
+        data = previousData;
+        renderProjects();
+        setSyncStatus("Falha na sincronização");
+        document.getElementById("auth-error").textContent = "Não foi possível salvar no Firestore. Verifique a conexão e as regras de acesso.";
+        console.error("Firestore write failed:", error);
+        showToast("Falha ao salvar no Firestore.");
+        return false;
+      }
     }
 
     function renderResponsibleControls(selectedOwner = projectOwner.value) {
@@ -608,8 +669,9 @@
       modal.hidden = true;
     }
 
-    function saveActivePane() {
+    async function saveActivePane() {
       const activePane = document.querySelector(".admin-tab.active").dataset.pane;
+      const previousData = JSON.parse(JSON.stringify(data));
       if (activePane === "projects-pane") {
         if (!projectForm.reportValidity()) return;
         const id = document.getElementById("project-id").value;
@@ -644,7 +706,7 @@
           permanent: Number(document.getElementById("indicator-permanent").value)
         };
       }
-      saveData();
+      if (!await persistData(previousData)) return;
       renderProjects();
       closeModal();
       showToast("Dados atualizados com sucesso.");
@@ -657,14 +719,14 @@
     document.getElementById("manage-data").addEventListener("click", () => openModal());
     document.getElementById("close-modal").addEventListener("click", closeModal);
     document.getElementById("cancel-modal").addEventListener("click", closeModal);
-    document.getElementById("save-data").addEventListener("click", saveActivePane);
+    document.getElementById("save-data").addEventListener("click", () => { void saveActivePane(); });
     modal.addEventListener("click", event => { if (event.target === modal) closeModal(); });
     document.querySelectorAll(".admin-tab").forEach(tab => tab.addEventListener("click", () => {
       document.querySelectorAll(".admin-tab").forEach(item => item.classList.toggle("active", item === tab));
       document.querySelectorAll(".admin-pane").forEach(pane => pane.hidden = pane.id !== tab.dataset.pane);
       document.getElementById("save-data").hidden = tab.dataset.pane === "responsibles-pane";
     }));
-    document.getElementById("responsible-add-form").addEventListener("submit", event => {
+    document.getElementById("responsible-add-form").addEventListener("submit", async event => {
       event.preventDefault();
       const input = document.getElementById("responsible-name");
       const name = input.value.trim();
@@ -673,14 +735,15 @@
         showToast("Esse responsável já está cadastrado.");
         return;
       }
+      const previousData = JSON.parse(JSON.stringify(data));
       data.responsibles.push(name);
-      saveData();
+      if (!await persistData(previousData)) return;
       renderProjects();
       input.value = "";
       input.focus();
       showToast("Responsável adicionado.");
     });
-    document.getElementById("responsible-list").addEventListener("click", event => {
+    document.getElementById("responsible-list").addEventListener("click", async event => {
       const button = event.target.closest(".remove-responsible");
       if (!button) return;
       const name = button.dataset.name;
@@ -688,36 +751,37 @@
         showToast("Reatribua os projetos antes de remover esse responsável.");
         return;
       }
+      const previousData = JSON.parse(JSON.stringify(data));
       data.responsibles = data.responsibles.filter(item => item !== name);
-      saveData();
+      if (!await persistData(previousData)) return;
       renderProjects();
       showToast("Responsável removido.");
     });
-    rows.addEventListener("click", event => {
+    rows.addEventListener("click", async event => {
       const editButton = event.target.closest(".edit-project");
       const deleteButton = event.target.closest(".delete-project");
       if (editButton) openModal(editButton.dataset.id);
       if (deleteButton) {
         const id = deleteButton.dataset.id;
+        const previousData = JSON.parse(JSON.stringify(data));
         data.projects = data.projects.filter(project => project.id !== id);
-        saveData();
+        if (!await persistData(previousData)) return;
         renderProjects();
         showToast("Projeto excluído.");
       }
     });
-    document.getElementById("reset-data").addEventListener("click", () => {
+    document.getElementById("reset-data").addEventListener("click", async () => {
+      const previousData = JSON.parse(JSON.stringify(data));
       data = {
         projects: DEFAULT_PROJECTS.map(project => ({ ...project })),
         indicators: { ...DEFAULT_INDICATORS },
         responsibles: [...DEFAULT_RESPONSIBLES]
       };
-      saveData();
+      if (!await persistData(previousData)) return;
       renderProjects();
       closeModal();
       showToast("Dados demonstrativos restaurados.");
     });
-    renderProjects();
-
     const toast = document.getElementById("toast");
     let toastTimer;
     function showToast(message) {
@@ -726,6 +790,125 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
     }
+
+    const authScreen = document.getElementById("auth-screen");
+    const authError = document.getElementById("auth-error");
+    const googleSignIn = document.getElementById("google-sign-in");
+    const authSignOut = document.getElementById("auth-sign-out");
+    let authStateVersion = 0;
+
+    googleProvider.setCustomParameters({ prompt: "select_account" });
+    googleSignIn.addEventListener("click", async () => {
+      googleSignIn.disabled = true;
+      authError.textContent = "";
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (error) {
+        authError.textContent = "Não foi possível entrar com Google. Verifique a configuração do Firebase e tente novamente.";
+        console.error("Google sign-in failed:", error);
+      } finally {
+        googleSignIn.disabled = false;
+      }
+    });
+
+    document.getElementById("sign-out").addEventListener("click", async () => {
+      try {
+        await signOut(auth);
+      } catch (error) {
+        showToast("Não foi possível sair da conta.");
+        console.error("Firebase sign-out failed:", error);
+      }
+    });
+    authSignOut.addEventListener("click", async () => {
+      try {
+        await signOut(auth);
+      } catch (error) {
+        authError.textContent = "Não foi possível sair da conta. Tente novamente.";
+        console.error("Firebase sign-out failed:", error);
+      }
+    });
+
+    onAuthStateChanged(auth, async user => {
+      const stateVersion = ++authStateVersion;
+      const incomingEmail = user?.email?.toLocaleLowerCase("en-US");
+      if (hasCloudAccess && incomingEmail !== authorizedEmail.toLocaleLowerCase("en-US")) {
+        data = {
+          projects: [],
+          indicators: { active: 0, late: 0, critical: 0, progress: 0, used: 0, total: 0, commissioned: 0, temporary: 0, permanent: 0 },
+          responsibles: []
+        };
+        renderProjects();
+      }
+      if (unsubscribeDashboard) {
+        unsubscribeDashboard();
+        unsubscribeDashboard = null;
+      }
+      if (!user) {
+        hasCloudAccess = false;
+        authScreen.hidden = false;
+        authError.textContent = "";
+        googleSignIn.hidden = false;
+        authSignOut.hidden = true;
+        document.getElementById("auth-user").hidden = true;
+        document.getElementById("sync-status").hidden = true;
+        document.getElementById("sign-out").hidden = true;
+        return;
+      }
+
+      googleSignIn.hidden = true;
+      authError.textContent = "";
+      if (!user.email || user.email.toLocaleLowerCase("en-US") !== authorizedEmail.toLocaleLowerCase("en-US")) {
+        hasCloudAccess = false;
+        authError.textContent = `A conta ${user.email || "Google"} não está autorizada para este painel.`;
+        authSignOut.hidden = false;
+        return;
+      }
+
+      authError.textContent = "Conectando ao Firestore…";
+      authSignOut.hidden = true;
+      try {
+        const snapshot = await getDoc(dashboardDocument);
+        if (stateVersion !== authStateVersion) return;
+        if (snapshot.exists()) {
+          data = normalizeData(snapshot.data());
+        } else {
+          data = loadLocalData();
+          hasCloudAccess = true;
+          await setDoc(dashboardDocument, { ...data, updatedAt: new Date().toISOString() });
+          if (stateVersion !== authStateVersion) return;
+        }
+        hasCloudAccess = true;
+        unsubscribeDashboard = onSnapshot(dashboardDocument, cloudSnapshot => {
+          if (stateVersion !== authStateVersion) return;
+          if (!cloudSnapshot.exists()) return;
+          data = normalizeData(cloudSnapshot.data());
+          setSyncStatus("Sincronizado");
+          renderProjects();
+        }, error => {
+          if (stateVersion !== authStateVersion) return;
+          setSyncStatus("Falha na sincronização");
+          document.getElementById("auth-error").textContent = "A conexão em tempo real com o Firestore foi interrompida.";
+          console.error("Firestore listener failed:", error);
+        });
+        authScreen.hidden = true;
+        document.getElementById("auth-user").textContent = user.email;
+        document.getElementById("auth-user").hidden = false;
+        document.getElementById("sync-status").textContent = "Sincronizado";
+        document.getElementById("sync-status").hidden = false;
+        document.getElementById("sign-out").hidden = false;
+        renderProjects();
+      } catch (error) {
+        if (stateVersion !== authStateVersion) return;
+        hasCloudAccess = false;
+        authError.textContent = "Não foi possível acessar o Firestore. Confira se a autenticação Google está ativada e publique as regras de acesso.";
+        authSignOut.hidden = false;
+        console.error("Firestore read failed:", error);
+      }
+    }, error => {
+      hasCloudAccess = false;
+      authError.textContent = "Falha ao verificar a sessão. Recarregue a página e tente novamente.";
+      console.error("Firebase auth state failed:", error);
+    });
   </script>
 </body>
 </html>

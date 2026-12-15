@@ -1,16 +1,37 @@
 # Painel de Gestão - Agrestina
 
-Protótipo estático para acompanhamento demonstrativo de projetos. O dashboard
-inclui indicadores, gráficos e filtros de busca, status e responsável, sem dependências externas.
+Dashboard estático hospedado no GitHub Pages, com projetos, indicadores,
+responsáveis e servidores sincronizados em tempo real pelo Cloud Firestore.
+O acesso ao painel e às gravações é restrito à conta Google autorizada.
 
-## Dados
+## Configuração do Firebase
 
-Todos os números, projetos, responsáveis e prazos exibidos são demonstrativos.
-Use **Novo projeto** para cadastrar um projeto ou **Gerenciar dados** para editar
-projetos, indicadores e a lista de responsáveis, incluindo o total de servidores
-e a distribuição por vínculo. Os projetos podem ser filtrados pelo responsável.
-As alterações são persistidas no `localStorage` do navegador;
-este protótipo não se conecta a sistemas nem a dados reais da iGPública.
+1. No Firebase Console, crie/ative um banco Cloud Firestore.
+2. Em **Authentication → Sign-in method**, habilite o provedor Google.
+3. Em **Authentication → Settings → Authorized domains**, adicione
+   `vanucciopimentel.github.io`.
+4. Publique as regras de `firestore.rules` no Firestore (aba **Rules**).
+   As regras permitem acesso apenas à conta autorizada no arquivo.
+5. Confira a configuração do app Web em `firebase-config.js`.
+
+O arquivo de configuração do Firebase Web é enviado junto com a página; a
+segurança dos dados depende das regras do Firestore e da autenticação, não de
+esconder a API key.
+
+Na primeira autenticação, se o documento `dashboards/main` ainda não existir,
+os dados locais do navegador são usados para inicializá-lo. Depois disso, o
+Firestore passa a ser a fonte dos dados e as mudanças são sincronizadas entre
+sessões autenticadas.
+
+## Dados e uso
+
+Use **Novo projeto** para cadastrar projetos e **Gerenciar dados** para editar
+projetos, indicadores, responsáveis e servidores. Também é possível filtrar os
+projetos por status, texto e responsável.
+
+Para uso local, sirva a pasta por HTTP (por exemplo, `python3 -m http.server`)
+e abra a página pelo endereço local. O login Google exige que o domínio usado
+esteja listado entre os domínios autorizados do Firebase.
 
 ## Uso local
 
@@ -18,5 +39,4 @@ Abra `index.html` em um navegador. Mantenha `igpublica-marca.png` na mesma pasta
 
 ## Publicação
 
-Este repositório é público. A publicação pelo GitHub Pages também será pública;
-não use dados confidenciais nesta versão.
+O GitHub Pages publica automaticamente os arquivos enviados à branch `main`.
