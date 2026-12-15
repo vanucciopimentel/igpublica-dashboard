@@ -1,4 +1,4 @@
-# Dashboard de execução de projetos — iGPública
+# Painel de Gestão - Agrestina
 
 Protótipo estático para acompanhamento demonstrativo de projetos. O dashboard
 inclui indicadores, gráficos e filtros de busca/status, sem dependências externas.
