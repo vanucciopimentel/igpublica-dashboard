@@ -117,7 +117,7 @@
     .contract-row:nth-child(3) .contract-fill { background: #36b28b; }
     .projects-panel { padding: 19px 0 0; overflow: hidden; }
     .projects-heading { padding: 0 20px 16px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
-    .project-tools { display: flex; gap: 8px; }
+    .project-tools { display: flex; flex-wrap: wrap; gap: 8px; }
     .search { width: 177px; }
     .table-wrap { overflow-x: auto; }
     table { border-collapse: collapse; width: 100%; text-align: left; white-space: nowrap; }
@@ -175,6 +175,13 @@
     .compact-table td { padding-block: 10px; }
     .data-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; color: var(--muted); font-size: 10px; }
     .reset-button { border: 0; background: transparent; color: var(--red); font-size: 11px; padding: 4px; }
+    .responsible-list { display: grid; gap: 7px; padding: 0; margin: 14px 0 0; list-style: none; }
+    .responsible-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-size: 12px; }
+    .responsible-hint { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 0 0 12px; }
+    .responsible-add { display: flex; gap: 8px; }
+    .responsible-add .form-field { flex: 1; }
+    .responsible-add input { min-width: 0; }
+    .responsible-add button { align-self: end; }
     @media (max-width: 1050px) {
       .app { grid-template-columns: 210px minmax(0, 1fr); }
       .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -204,6 +211,7 @@
       .projects-heading { align-items: flex-start; flex-direction: column; }
       .project-tools { width: 100%; }
       .search { flex: 1; min-width: 0; }
+      .project-tools .filter-select { flex: 1; min-width: 0; }
       .legend { gap: 8px; }
       .panel { padding: 16px; }
       .status-content { justify-content: space-around; }
@@ -329,6 +337,9 @@
             <select id="status-filter" class="filter-select" aria-label="Filtrar por status">
               <option value="all">Todos os status</option><option value="active">Em andamento</option><option value="planning">Planejamento</option><option value="completed">Concluído</option>
             </select>
+            <select id="responsible-filter" class="filter-select" aria-label="Filtrar por responsável">
+              <option value="all">Todos os responsáveis</option>
+            </select>
           </div>
         </div>
         <div class="table-wrap">
@@ -354,6 +365,7 @@
       <div class="modal-body">
         <div class="admin-tabs" role="tablist">
           <button class="admin-tab active" type="button" data-pane="projects-pane">Projetos</button>
+          <button class="admin-tab" type="button" data-pane="responsibles-pane">Responsáveis</button>
           <button class="admin-tab" type="button" data-pane="indicators-pane">Indicadores</button>
         </div>
         <div class="admin-pane" id="projects-pane">
@@ -362,7 +374,7 @@
             <div class="form-grid">
               <div class="form-field full"><label for="project-name">Nome do projeto</label><input id="project-name" required maxlength="80"></div>
               <div class="form-field"><label for="project-code">Código</label><input id="project-code" required maxlength="30"></div>
-              <div class="form-field"><label for="project-owner">Responsável</label><input id="project-owner" required maxlength="60"></div>
+              <div class="form-field"><label for="project-owner">Responsável</label><select id="project-owner" required></select></div>
               <div class="form-field"><label for="project-progress">Progresso (%)</label><input id="project-progress" type="number" min="0" max="100" required></div>
               <div class="form-field"><label for="project-status">Status</label><select id="project-status"><option value="active">Em andamento</option><option value="planning">Planejamento</option><option value="completed">Concluído</option></select></div>
               <div class="form-field"><label for="project-budget">Orçamento (R$)</label><input id="project-budget" type="number" min="0" step="100" required></div>
@@ -371,6 +383,14 @@
             </div>
           </form>
           <div class="data-footer"><button class="reset-button" id="reset-data" type="button">Restaurar dados demonstrativos</button><span>Os dados ficam salvos neste navegador.</span></div>
+        </div>
+        <div class="admin-pane" id="responsibles-pane" hidden>
+          <p class="responsible-hint">Cadastre os nomes disponíveis para atribuir a projetos. Não é possível remover alguém enquanto essa pessoa estiver vinculada a um projeto.</p>
+          <form id="responsible-add-form" class="responsible-add">
+            <div class="form-field"><label for="responsible-name">Nome do responsável</label><input id="responsible-name" maxlength="60" required></div>
+            <button class="primary-button" type="submit">＋ Adicionar</button>
+          </form>
+          <ul class="responsible-list" id="responsible-list"></ul>
         </div>
         <div class="admin-pane" id="indicators-pane" hidden>
           <form id="indicator-form">
@@ -407,6 +427,7 @@
       active: 12, late: 8, critical: 3, progress: 68, used: 184500, total: 256000,
       commissioned: 31, temporary: 73, permanent: 412
     };
+    const DEFAULT_RESPONSIBLES = [...new Set(DEFAULT_PROJECTS.map(project => project.owner))];
     const STORAGE_KEY = "igpublica-dashboard-v1";
     const labels = { active: "Em andamento", planning: "Planejamento", completed: "Concluído" };
 
@@ -414,13 +435,21 @@
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
         if (saved && Array.isArray(saved.projects) && saved.indicators) {
+          const responsibles = Array.isArray(saved.responsibles)
+            ? saved.responsibles
+            : saved.projects.map(project => project.owner);
           return {
             projects: saved.projects,
-            indicators: { ...DEFAULT_INDICATORS, ...saved.indicators }
+            indicators: { ...DEFAULT_INDICATORS, ...saved.indicators },
+            responsibles: [...new Set([...responsibles, ...saved.projects.map(project => project.owner)].filter(Boolean))]
           };
         }
       } catch (_) {}
-      return { projects: DEFAULT_PROJECTS.map(project => ({ ...project })), indicators: { ...DEFAULT_INDICATORS } };
+      return {
+        projects: DEFAULT_PROJECTS.map(project => ({ ...project })),
+        indicators: { ...DEFAULT_INDICATORS },
+        responsibles: [...DEFAULT_RESPONSIBLES]
+      };
     }
 
     let data = loadData();
@@ -431,6 +460,8 @@
     const modal = document.getElementById("admin-modal");
     const projectForm = document.getElementById("project-form");
     const indicatorForm = document.getElementById("indicator-form");
+    const responsibleFilter = document.getElementById("responsible-filter");
+    const projectOwner = document.getElementById("project-owner");
 
     function escapeHTML(value) {
       return String(value).replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[character]);
@@ -446,6 +477,37 @@
 
     function saveData() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function renderResponsibleControls(selectedOwner = projectOwner.value) {
+      const currentFilter = responsibleFilter.value || "all";
+      const responsibleNames = [...new Set(data.responsibles)].sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+      responsibleFilter.replaceChildren(new Option("Todos os responsáveis", "all"));
+      responsibleNames.forEach(name => responsibleFilter.add(new Option(name, name)));
+      responsibleFilter.value = responsibleNames.includes(currentFilter) ? currentFilter : "all";
+
+      projectOwner.replaceChildren(new Option("Selecione um responsável", ""));
+      responsibleNames.forEach(name => projectOwner.add(new Option(name, name)));
+      if (selectedOwner && !responsibleNames.includes(selectedOwner)) {
+        projectOwner.add(new Option(selectedOwner, selectedOwner));
+      }
+      projectOwner.value = selectedOwner || "";
+
+      const responsibleList = document.getElementById("responsible-list");
+      responsibleList.replaceChildren(...responsibleNames.map(name => {
+        const item = document.createElement("li");
+        item.className = "responsible-item";
+        const label = document.createElement("span");
+        label.textContent = name;
+        const remove = document.createElement("button");
+        remove.className = "table-action delete remove-responsible";
+        remove.type = "button";
+        remove.dataset.name = name;
+        remove.textContent = "Remover";
+        item.append(label, remove);
+        return item;
+      }));
     }
 
     function renderProjectStatus() {
@@ -494,8 +556,11 @@
     function renderProjects() {
       const query = search.value.trim().toLocaleLowerCase("pt-BR");
       const status = filter.value;
+      renderResponsibleControls();
+      const owner = responsibleFilter.value;
       const matches = data.projects.filter(project =>
         (status === "all" || project.status === status) &&
+        (owner === "all" || project.owner === owner) &&
         `${project.name} ${project.code} ${project.owner}`.toLocaleLowerCase("pt-BR").includes(query)
       );
       rows.innerHTML = matches.map(project => `
@@ -515,6 +580,7 @@
 
     function openModal(projectId) {
       const project = projectId ? data.projects.find(item => item.id === projectId) : null;
+      renderResponsibleControls(project ? project.owner : "");
       document.getElementById("project-id").value = project ? project.id : "";
       document.getElementById("project-name").value = project ? project.name : "";
       document.getElementById("project-code").value = project ? project.code : "";
@@ -534,7 +600,7 @@
       document.getElementById("indicator-temporary").value = data.indicators.temporary;
       document.getElementById("indicator-permanent").value = data.indicators.permanent;
       modal.hidden = false;
-      document.querySelector(".admin-tab.active").click();
+      document.querySelector('.admin-tab[data-pane="projects-pane"]').click();
       setTimeout(() => document.getElementById("project-name").focus(), 0);
     }
 
@@ -561,9 +627,10 @@
           deadline: document.getElementById("project-deadline").value.trim(),
           late: document.getElementById("project-late").value === "true"
         };
+        if (!data.responsibles.includes(owner)) data.responsibles.push(owner);
         if (id) data.projects = data.projects.map(item => item.id === id ? project : item);
         else data.projects.unshift(project);
-      } else {
+      } else if (activePane === "indicators-pane") {
         if (!indicatorForm.reportValidity()) return;
         data.indicators = {
           active: Number(document.getElementById("indicator-active").value),
@@ -585,6 +652,7 @@
 
     search.addEventListener("input", renderProjects);
     filter.addEventListener("change", renderProjects);
+    responsibleFilter.addEventListener("change", renderProjects);
     document.getElementById("new-project").addEventListener("click", () => openModal());
     document.getElementById("manage-data").addEventListener("click", () => openModal());
     document.getElementById("close-modal").addEventListener("click", closeModal);
@@ -594,7 +662,37 @@
     document.querySelectorAll(".admin-tab").forEach(tab => tab.addEventListener("click", () => {
       document.querySelectorAll(".admin-tab").forEach(item => item.classList.toggle("active", item === tab));
       document.querySelectorAll(".admin-pane").forEach(pane => pane.hidden = pane.id !== tab.dataset.pane);
+      document.getElementById("save-data").hidden = tab.dataset.pane === "responsibles-pane";
     }));
+    document.getElementById("responsible-add-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const input = document.getElementById("responsible-name");
+      const name = input.value.trim();
+      if (!name) return;
+      if (data.responsibles.some(item => item.toLocaleLowerCase("pt-BR") === name.toLocaleLowerCase("pt-BR"))) {
+        showToast("Esse responsável já está cadastrado.");
+        return;
+      }
+      data.responsibles.push(name);
+      saveData();
+      renderProjects();
+      input.value = "";
+      input.focus();
+      showToast("Responsável adicionado.");
+    });
+    document.getElementById("responsible-list").addEventListener("click", event => {
+      const button = event.target.closest(".remove-responsible");
+      if (!button) return;
+      const name = button.dataset.name;
+      if (data.projects.some(project => project.owner === name)) {
+        showToast("Reatribua os projetos antes de remover esse responsável.");
+        return;
+      }
+      data.responsibles = data.responsibles.filter(item => item !== name);
+      saveData();
+      renderProjects();
+      showToast("Responsável removido.");
+    });
     rows.addEventListener("click", event => {
       const editButton = event.target.closest(".edit-project");
       const deleteButton = event.target.closest(".delete-project");
@@ -608,7 +706,11 @@
       }
     });
     document.getElementById("reset-data").addEventListener("click", () => {
-      data = { projects: DEFAULT_PROJECTS.map(project => ({ ...project })), indicators: { ...DEFAULT_INDICATORS } };
+      data = {
+        projects: DEFAULT_PROJECTS.map(project => ({ ...project })),
+        indicators: { ...DEFAULT_INDICATORS },
+        responsibles: [...DEFAULT_RESPONSIBLES]
+      };
       saveData();
       renderProjects();
       closeModal();

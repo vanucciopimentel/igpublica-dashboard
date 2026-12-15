@@ -1,13 +1,14 @@
 # Painel de Gestão - Agrestina
 
 Protótipo estático para acompanhamento demonstrativo de projetos. O dashboard
-inclui indicadores, gráficos e filtros de busca/status, sem dependências externas.
+inclui indicadores, gráficos e filtros de busca, status e responsável, sem dependências externas.
 
 ## Dados
 
 Todos os números, projetos, responsáveis e prazos exibidos são demonstrativos.
 Use **Novo projeto** para cadastrar um projeto ou **Gerenciar dados** para editar
-projetos e indicadores, incluindo o total de servidores e a distribuição por vínculo.
+projetos, indicadores e a lista de responsáveis, incluindo o total de servidores
+e a distribuição por vínculo. Os projetos podem ser filtrados pelo responsável.
 As alterações são persistidas no `localStorage` do navegador;
 este protótipo não se conecta a sistemas nem a dados reais da iGPública.
 
