@@ -478,7 +478,7 @@
       document.getElementById("metric-budget-detail").textContent = `${formatCurrency(indicators.used)} de ${formatCurrency(indicators.total)}`;
       document.getElementById("metric-servers").textContent = serverTotal;
       document.getElementById("metric-servers-detail").textContent =
-        `${indicators.commissioned} comissionados · ${indicators.temporary} temporários · ${indicators.permanent} efetivos`;
+        `${indicators.commissioned} comissionados · ${indicators.temporary} temporários · ${indicators.permanent} efetivos · Total: ${serverTotal}`;
       document.getElementById("contract-commissioned").textContent = indicators.commissioned;
       document.getElementById("contract-temporary").textContent = indicators.temporary;
       document.getElementById("contract-permanent").textContent = indicators.permanent;
