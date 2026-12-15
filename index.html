@@ -60,7 +60,7 @@
     .overview p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
     .period-select, .filter-select, .search { height: 38px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #566076; padding: 0 11px; font-size: 12px; outline: none; }
     .period-select:focus, .filter-select:focus, .search:focus { border-color: var(--brand-teal); box-shadow: 0 0 0 3px #08908820; }
-    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; margin-bottom: 19px; }
+    .metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 15px; margin-bottom: 19px; }
     .card { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; }
     .metric { padding: 17px 18px 16px; min-height: 126px; }
     .metric-label { color: var(--muted); font-size: 12px; font-weight: 550; }
@@ -70,10 +70,11 @@
     .metric:nth-child(2) .metric-icon { background: #fff5e8; color: var(--amber); }
     .metric:nth-child(3) .metric-icon { background: #e9f8f2; color: var(--green); }
     .metric:nth-child(4) .metric-icon { background: #fff0f1; color: var(--red); }
+    .metric:nth-child(5) .metric-icon { background: #edf0fb; color: #5d6eb4; }
     .metric-note { color: var(--muted); font-size: 11px; }
     .metric-note b { color: var(--green); font-weight: 650; }
     .metric-note .warning { color: var(--amber); }
-    .charts { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr); gap: 16px; margin-bottom: 19px; }
+    .charts { display: grid; grid-template-columns: minmax(0, 1.45fr) repeat(2, minmax(230px, 1fr)); gap: 16px; margin-bottom: 19px; }
     .panel { padding: 19px 20px; }
     .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
     h2 { font-size: 14px; margin: 0; letter-spacing: -.2px; }
@@ -107,6 +108,13 @@
     .status-row:nth-child(2) i { background: var(--brand-lime); }
     .status-row:nth-child(3) i { background: #36b28b; }
     .status-row b { color: var(--ink); margin-left: auto; font-size: 11px; }
+    .contract-chart { display: grid; gap: 13px; padding: 22px 4px 9px; }
+    .contract-row { display: grid; grid-template-columns: 78px minmax(70px, 1fr) 38px; align-items: center; gap: 8px; color: var(--muted); font-size: 10px; }
+    .contract-row strong { color: var(--ink); text-align: right; font-size: 11px; }
+    .contract-track { height: 8px; border-radius: 10px; background: #edf0f5; overflow: hidden; }
+    .contract-fill { height: 100%; border-radius: inherit; background: var(--brand-teal); }
+    .contract-row:nth-child(2) .contract-fill { background: var(--brand-lime); }
+    .contract-row:nth-child(3) .contract-fill { background: #36b28b; }
     .projects-panel { padding: 19px 0 0; overflow: hidden; }
     .projects-heading { padding: 0 20px 16px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
     .project-tools { display: flex; gap: 8px; }
@@ -170,6 +178,8 @@
     @media (max-width: 1050px) {
       .app { grid-template-columns: 210px minmax(0, 1fr); }
       .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .contract-panel { grid-column: 1 / -1; }
       .status-content { gap: 15px; }
     }
     @media (max-width: 760px) {
@@ -261,6 +271,10 @@
           <div class="metric-label">Orçamento utilizado</div><div class="metric-main"><div class="metric-value" id="metric-budget">72%</div><div class="metric-icon">＄</div></div>
           <div class="metric-note"><span id="metric-budget-detail">R$ 184.500 de R$ 256.000</span></div>
         </article>
+        <article class="card metric">
+          <div class="metric-label">Total de servidores</div><div class="metric-main"><div class="metric-value" id="metric-servers">516</div><div class="metric-icon">♙</div></div>
+          <div class="metric-note"><span id="metric-servers-detail">31 comissionados · 73 temporários · 412 efetivos</span></div>
+        </article>
       </section>
 
       <section class="charts" aria-label="Gráficos do portfólio">
@@ -295,6 +309,14 @@
               <div class="status-row"><i></i> Planejamento <b>2</b></div>
               <div class="status-row"><i></i> Concluídos <b>2</b></div>
             </div>
+          </div>
+        </article>
+        <article class="card panel contract-panel">
+          <div class="panel-heading"><div><h2>Servidores por vínculo</h2><div class="panel-subtitle">Distribuição por tipo de contrato</div></div></div>
+          <div class="contract-chart" role="img" aria-label="Distribuição dos servidores por tipo de contrato">
+            <div class="contract-row"><span>Comissionados</span><div class="contract-track"><div class="contract-fill" id="contract-commissioned-fill"></div></div><strong id="contract-commissioned">31</strong></div>
+            <div class="contract-row"><span>Temporários</span><div class="contract-track"><div class="contract-fill" id="contract-temporary-fill"></div></div><strong id="contract-temporary">73</strong></div>
+            <div class="contract-row"><span>Efetivos</span><div class="contract-track"><div class="contract-fill" id="contract-permanent-fill"></div></div><strong id="contract-permanent">412</strong></div>
           </div>
         </article>
       </section>
@@ -359,6 +381,9 @@
               <div class="form-field"><label for="indicator-progress">Progresso médio (%)</label><input id="indicator-progress" type="number" min="0" max="100" required></div>
               <div class="form-field"><label for="indicator-used">Orçamento utilizado (R$)</label><input id="indicator-used" type="number" min="0" step="100" required></div>
               <div class="form-field"><label for="indicator-total">Orçamento total (R$)</label><input id="indicator-total" type="number" min="0" step="100" required></div>
+              <div class="form-field"><label for="indicator-commissioned">Servidores comissionados</label><input id="indicator-commissioned" type="number" min="0" required></div>
+              <div class="form-field"><label for="indicator-temporary">Servidores temporários</label><input id="indicator-temporary" type="number" min="0" required></div>
+              <div class="form-field full"><label for="indicator-permanent">Servidores efetivos</label><input id="indicator-permanent" type="number" min="0" required></div>
             </div>
           </form>
         </div>
@@ -378,14 +403,22 @@
       { id: "4", name: "Portal do cliente", code: "PRJ-2025-007", owner: "Pedro Alves", color: "#f5eafa", progress: 100, status: "completed", budget: 21000, deadline: "10 Jun, 2025", late: false },
       { id: "5", name: "Automação de processos", code: "PRJ-2025-018", owner: "Marina Costa", color: "#fff1dc", progress: 64, status: "active", budget: 15800, deadline: "15 Jun, 2025", late: true }
     ];
-    const DEFAULT_INDICATORS = { active: 12, late: 8, critical: 3, progress: 68, used: 184500, total: 256000 };
+    const DEFAULT_INDICATORS = {
+      active: 12, late: 8, critical: 3, progress: 68, used: 184500, total: 256000,
+      commissioned: 31, temporary: 73, permanent: 412
+    };
     const STORAGE_KEY = "igpublica-dashboard-v1";
     const labels = { active: "Em andamento", planning: "Planejamento", completed: "Concluído" };
 
     function loadData() {
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (saved && Array.isArray(saved.projects) && saved.indicators) return saved;
+        if (saved && Array.isArray(saved.projects) && saved.indicators) {
+          return {
+            projects: saved.projects,
+            indicators: { ...DEFAULT_INDICATORS, ...saved.indicators }
+          };
+        }
       } catch (_) {}
       return { projects: DEFAULT_PROJECTS.map(project => ({ ...project })), indicators: { ...DEFAULT_INDICATORS } };
     }
@@ -435,12 +468,27 @@
     function renderIndicators() {
       const indicators = data.indicators;
       const budgetPercentage = indicators.total ? Math.round(indicators.used / indicators.total * 100) : 0;
+      const serverTotal = indicators.commissioned + indicators.temporary + indicators.permanent;
+      const serverMax = Math.max(indicators.commissioned, indicators.temporary, indicators.permanent, 1);
       document.getElementById("metric-active").textContent = indicators.active;
       document.getElementById("metric-late").textContent = String(indicators.late).padStart(2, "0");
       document.getElementById("metric-critical").textContent = `${indicators.critical} críticas`;
       document.getElementById("metric-progress").textContent = `${indicators.progress}%`;
       document.getElementById("metric-budget").textContent = `${budgetPercentage}%`;
       document.getElementById("metric-budget-detail").textContent = `${formatCurrency(indicators.used)} de ${formatCurrency(indicators.total)}`;
+      document.getElementById("metric-servers").textContent = serverTotal;
+      document.getElementById("metric-servers-detail").textContent =
+        `${indicators.commissioned} comissionados · ${indicators.temporary} temporários · ${indicators.permanent} efetivos`;
+      document.getElementById("contract-commissioned").textContent = indicators.commissioned;
+      document.getElementById("contract-temporary").textContent = indicators.temporary;
+      document.getElementById("contract-permanent").textContent = indicators.permanent;
+      document.getElementById("contract-commissioned-fill").style.width = `${Math.round(indicators.commissioned / serverMax * 100)}%`;
+      document.getElementById("contract-temporary-fill").style.width = `${Math.round(indicators.temporary / serverMax * 100)}%`;
+      document.getElementById("contract-permanent-fill").style.width = `${Math.round(indicators.permanent / serverMax * 100)}%`;
+      document.querySelector(".contract-chart").setAttribute(
+        "aria-label",
+        `${indicators.commissioned} servidores comissionados, ${indicators.temporary} temporários e ${indicators.permanent} efetivos`
+      );
     }
 
     function renderProjects() {
@@ -482,6 +530,9 @@
       document.getElementById("indicator-progress").value = data.indicators.progress;
       document.getElementById("indicator-used").value = data.indicators.used;
       document.getElementById("indicator-total").value = data.indicators.total;
+      document.getElementById("indicator-commissioned").value = data.indicators.commissioned;
+      document.getElementById("indicator-temporary").value = data.indicators.temporary;
+      document.getElementById("indicator-permanent").value = data.indicators.permanent;
       modal.hidden = false;
       document.querySelector(".admin-tab.active").click();
       setTimeout(() => document.getElementById("project-name").focus(), 0);
@@ -520,7 +571,10 @@
           critical: Number(document.getElementById("indicator-critical").value),
           progress: Number(document.getElementById("indicator-progress").value),
           used: Number(document.getElementById("indicator-used").value),
-          total: Number(document.getElementById("indicator-total").value)
+          total: Number(document.getElementById("indicator-total").value),
+          commissioned: Number(document.getElementById("indicator-commissioned").value),
+          temporary: Number(document.getElementById("indicator-temporary").value),
+          permanent: Number(document.getElementById("indicator-permanent").value)
         };
       }
       saveData();

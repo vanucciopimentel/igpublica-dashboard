@@ -7,7 +7,8 @@ inclui indicadores, gráficos e filtros de busca/status, sem dependências exter
 
 Todos os números, projetos, responsáveis e prazos exibidos são demonstrativos.
 Use **Novo projeto** para cadastrar um projeto ou **Gerenciar dados** para editar
-projetos e indicadores. As alterações são persistidas no `localStorage` do navegador;
+projetos e indicadores, incluindo o total de servidores e a distribuição por vínculo.
+As alterações são persistidas no `localStorage` do navegador;
 este protótipo não se conecta a sistemas nem a dados reais da iGPública.
 
 ## Uso local
