@@ -139,6 +139,34 @@
     .footer-note { color: #8b94a7; text-align: right; font-size: 10px; }
     .toast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; transition: .2s ease; background: #202a40; color: white; border-radius: 9px; padding: 11px 15px; font-size: 12px; box-shadow: 0 8px 25px #10192c30; }
     .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .secondary-button { border: 1px solid var(--line); border-radius: 9px; background: white; color: #566076; height: 39px; padding: 0 13px; font-size: 12px; font-weight: 650; }
+    .secondary-button:hover { border-color: #ccd4e2; background: #fafbfe; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: #17203366; backdrop-filter: blur(3px); }
+    .modal-backdrop[hidden] { display: none; }
+    .modal { width: min(760px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; background: white; border-radius: 14px; box-shadow: 0 20px 60px #17203335; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+    .modal-close { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: white; color: #697389; }
+    .modal-body { padding: 20px; }
+    .form-section { margin-bottom: 22px; }
+    .form-section:last-child { margin-bottom: 0; }
+    .form-section h3 { margin: 0 0 12px; font-size: 12px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .form-field { display: grid; gap: 6px; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { color: #687287; font-size: 11px; font-weight: 650; }
+    .form-field input, .form-field select { width: 100%; height: 39px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); padding: 0 10px; outline: none; }
+    .form-field input:focus, .form-field select:focus { border-color: var(--brand-teal); box-shadow: 0 0 0 3px #08908820; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); }
+    .table-action { border: 0; background: transparent; color: var(--brand-teal-dark); font-size: 11px; font-weight: 700; padding: 4px; }
+    .table-action.delete { color: var(--red); }
+    .admin-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+    .admin-tab { height: 34px; border: 1px solid var(--line); border-radius: 8px; background: white; color: #697389; padding: 0 11px; font-size: 11px; }
+    .admin-tab.active { border-color: var(--brand-teal-soft); background: var(--brand-teal-soft); color: var(--brand-teal-dark); font-weight: 700; }
+    .admin-pane[hidden] { display: none; }
+    .compact-table { max-height: 320px; overflow-y: auto; }
+    .compact-table td { padding-block: 10px; }
+    .data-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; color: var(--muted); font-size: 10px; }
+    .reset-button { border: 0; background: transparent; color: var(--red); font-size: 11px; padding: 4px; }
     @media (max-width: 1050px) {
       .app { grid-template-columns: 210px minmax(0, 1fr); }
       .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -204,6 +232,7 @@
         <div><div class="crumb">Workspace <span aria-hidden="true">/</span> Visão geral</div><h1>Painel de Gestão - Agrestina</h1></div>
         <div class="top-actions">
           <button class="icon-button" aria-label="Notificações">♧<span class="notification-dot"></span></button>
+          <button class="secondary-button" id="manage-data">⚙ Gerenciar dados</button>
           <button class="primary-button" id="new-project">＋ Novo projeto</button>
         </div>
       </header>
@@ -217,20 +246,20 @@
 
       <section class="metrics" aria-label="Indicadores">
         <article class="card metric">
-          <div class="metric-label">Projetos ativos</div><div class="metric-main"><div class="metric-value">12</div><div class="metric-icon">▦</div></div>
+          <div class="metric-label">Projetos ativos</div><div class="metric-main"><div class="metric-value" id="metric-active">12</div><div class="metric-icon">▦</div></div>
           <div class="metric-note"><b>↑ 2</b> <span>em relação ao mês passado</span></div>
         </article>
         <article class="card metric">
-          <div class="metric-label">Tarefas atrasadas</div><div class="metric-main"><div class="metric-value">08</div><div class="metric-icon">◷</div></div>
-          <div class="metric-note"><span class="warning">3 críticas</span> <span>precisam de atenção</span></div>
+          <div class="metric-label">Tarefas atrasadas</div><div class="metric-main"><div class="metric-value" id="metric-late">08</div><div class="metric-icon">◷</div></div>
+          <div class="metric-note"><span class="warning" id="metric-critical">3 críticas</span> <span>precisam de atenção</span></div>
         </article>
         <article class="card metric">
-          <div class="metric-label">Progresso médio</div><div class="metric-main"><div class="metric-value">68%</div><div class="metric-icon">↗</div></div>
+          <div class="metric-label">Progresso médio</div><div class="metric-main"><div class="metric-value" id="metric-progress">68%</div><div class="metric-icon">↗</div></div>
           <div class="metric-note"><b>↑ 6%</b> <span>desde o mês passado</span></div>
         </article>
         <article class="card metric">
-          <div class="metric-label">Orçamento utilizado</div><div class="metric-main"><div class="metric-value">72%</div><div class="metric-icon">＄</div></div>
-          <div class="metric-note"><span>R$ 184.500 de R$ 256.000</span></div>
+          <div class="metric-label">Orçamento utilizado</div><div class="metric-main"><div class="metric-value" id="metric-budget">72%</div><div class="metric-icon">＄</div></div>
+          <div class="metric-note"><span id="metric-budget-detail">R$ 184.500 de R$ 256.000</span></div>
         </article>
       </section>
 
@@ -282,7 +311,7 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>PROJETO</th><th>RESPONSÁVEL</th><th>PROGRESSO</th><th>STATUS</th><th>ORÇAMENTO</th><th>PRAZO</th></tr></thead>
+            <thead><tr><th>PROJETO</th><th>RESPONSÁVEL</th><th>PROGRESSO</th><th>STATUS</th><th>ORÇAMENTO</th><th>PRAZO</th><th>AÇÕES</th></tr></thead>
             <tbody id="project-rows"></tbody>
           </table>
           <div id="empty-state" class="empty-state" hidden>Nenhum projeto encontrado com esses filtros.</div>
@@ -294,41 +323,243 @@
       </footer>
     </main>
   </div>
+  <div class="modal-backdrop" id="admin-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="admin-title">
+      <div class="modal-header">
+        <h2 id="admin-title">Gerenciar dados</h2>
+        <button class="modal-close" id="close-modal" type="button" aria-label="Fechar">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="admin-tabs" role="tablist">
+          <button class="admin-tab active" type="button" data-pane="projects-pane">Projetos</button>
+          <button class="admin-tab" type="button" data-pane="indicators-pane">Indicadores</button>
+        </div>
+        <div class="admin-pane" id="projects-pane">
+          <form id="project-form">
+            <input type="hidden" id="project-id">
+            <div class="form-grid">
+              <div class="form-field full"><label for="project-name">Nome do projeto</label><input id="project-name" required maxlength="80"></div>
+              <div class="form-field"><label for="project-code">Código</label><input id="project-code" required maxlength="30"></div>
+              <div class="form-field"><label for="project-owner">Responsável</label><input id="project-owner" required maxlength="60"></div>
+              <div class="form-field"><label for="project-progress">Progresso (%)</label><input id="project-progress" type="number" min="0" max="100" required></div>
+              <div class="form-field"><label for="project-status">Status</label><select id="project-status"><option value="active">Em andamento</option><option value="planning">Planejamento</option><option value="completed">Concluído</option></select></div>
+              <div class="form-field"><label for="project-budget">Orçamento (R$)</label><input id="project-budget" type="number" min="0" step="100" required></div>
+              <div class="form-field"><label for="project-deadline">Prazo</label><input id="project-deadline" required maxlength="30"></div>
+              <div class="form-field"><label for="project-late">Prazo atrasado?</label><select id="project-late"><option value="false">Não</option><option value="true">Sim</option></select></div>
+            </div>
+          </form>
+          <div class="data-footer"><button class="reset-button" id="reset-data" type="button">Restaurar dados demonstrativos</button><span>Os dados ficam salvos neste navegador.</span></div>
+        </div>
+        <div class="admin-pane" id="indicators-pane" hidden>
+          <form id="indicator-form">
+            <div class="form-grid">
+              <div class="form-field"><label for="indicator-active">Projetos ativos</label><input id="indicator-active" type="number" min="0" required></div>
+              <div class="form-field"><label for="indicator-late">Tarefas atrasadas</label><input id="indicator-late" type="number" min="0" required></div>
+              <div class="form-field"><label for="indicator-critical">Tarefas críticas</label><input id="indicator-critical" type="number" min="0" required></div>
+              <div class="form-field"><label for="indicator-progress">Progresso médio (%)</label><input id="indicator-progress" type="number" min="0" max="100" required></div>
+              <div class="form-field"><label for="indicator-used">Orçamento utilizado (R$)</label><input id="indicator-used" type="number" min="0" step="100" required></div>
+              <div class="form-field"><label for="indicator-total">Orçamento total (R$)</label><input id="indicator-total" type="number" min="0" step="100" required></div>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="secondary-button" id="cancel-modal" type="button">Cancelar</button>
+        <button class="primary-button" id="save-data" type="button">Salvar alterações</button>
+      </div>
+    </div>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script>
-    const projects = [
-      { name: "Plataforma e-commerce", code: "PRJ-2025-012", owner: "Ana Martins", initials: "AM", color: "#fce9e5", progress: 78, status: "active", budget: "R$ 48.000", deadline: "18 Jun, 2025" },
-      { name: "Redesign do aplicativo", code: "PRJ-2025-009", owner: "Lucas Ferreira", initials: "LF", color: "#e8f4f3", progress: 52, status: "active", budget: "R$ 32.500", deadline: "24 Jun, 2025" },
-      { name: "Migração para nuvem", code: "PRJ-2025-015", owner: "Julia Costa", initials: "JC", color: "#e5f6ef", progress: 31, status: "planning", budget: "R$ 67.000", deadline: "02 Jul, 2025" },
-      { name: "Portal do cliente", code: "PRJ-2025-007", owner: "Pedro Alves", initials: "PA", color: "#f5eafa", progress: 100, status: "completed", budget: "R$ 21.000", deadline: "10 Jun, 2025" },
-      { name: "Automação de processos", code: "PRJ-2025-018", owner: "Marina Costa", initials: "MC", color: "#fff1dc", progress: 64, status: "active", budget: "R$ 15.800", deadline: "15 Jun, 2025", late: true }
+    const DEFAULT_PROJECTS = [
+      { id: "1", name: "Plataforma e-commerce", code: "PRJ-2025-012", owner: "Ana Martins", color: "#fce9e5", progress: 78, status: "active", budget: 48000, deadline: "18 Jun, 2025", late: false },
+      { id: "2", name: "Redesign do aplicativo", code: "PRJ-2025-009", owner: "Lucas Ferreira", color: "#e8f4f3", progress: 52, status: "active", budget: 32500, deadline: "24 Jun, 2025", late: false },
+      { id: "3", name: "Migração para nuvem", code: "PRJ-2025-015", owner: "Julia Costa", color: "#e5f6ef", progress: 31, status: "planning", budget: 67000, deadline: "02 Jul, 2025", late: false },
+      { id: "4", name: "Portal do cliente", code: "PRJ-2025-007", owner: "Pedro Alves", color: "#f5eafa", progress: 100, status: "completed", budget: 21000, deadline: "10 Jun, 2025", late: false },
+      { id: "5", name: "Automação de processos", code: "PRJ-2025-018", owner: "Marina Costa", color: "#fff1dc", progress: 64, status: "active", budget: 15800, deadline: "15 Jun, 2025", late: true }
     ];
+    const DEFAULT_INDICATORS = { active: 12, late: 8, critical: 3, progress: 68, used: 184500, total: 256000 };
+    const STORAGE_KEY = "igpublica-dashboard-v1";
     const labels = { active: "Em andamento", planning: "Planejamento", completed: "Concluído" };
+
+    function loadData() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && Array.isArray(saved.projects) && saved.indicators) return saved;
+      } catch (_) {}
+      return { projects: DEFAULT_PROJECTS.map(project => ({ ...project })), indicators: { ...DEFAULT_INDICATORS } };
+    }
+
+    let data = loadData();
     const rows = document.getElementById("project-rows");
     const search = document.getElementById("project-search");
     const filter = document.getElementById("status-filter");
     const empty = document.getElementById("empty-state");
+    const modal = document.getElementById("admin-modal");
+    const projectForm = document.getElementById("project-form");
+    const indicatorForm = document.getElementById("indicator-form");
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[character]);
+    }
+
+    function initials(name) {
+      return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+    }
+
+    function formatCurrency(value) {
+      return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(value);
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function renderProjectStatus() {
+      const counts = data.projects.reduce((result, project) => {
+        result[project.status] = (result[project.status] || 0) + 1;
+        return result;
+      }, {});
+      const active = counts.active || 0;
+      const planning = counts.planning || 0;
+      const completed = counts.completed || 0;
+      const total = data.projects.length;
+      const percentage = value => total ? Math.round(value / total * 100) : 0;
+      document.querySelector(".donut-center strong").textContent = total;
+      document.querySelectorAll(".status-row b")[0].textContent = active;
+      document.querySelectorAll(".status-row b")[1].textContent = planning;
+      document.querySelectorAll(".status-row b")[2].textContent = completed;
+      document.querySelector(".donut").setAttribute("aria-label", `${percentage(active)}% em andamento, ${percentage(planning)}% em planejamento, ${percentage(completed)}% concluídos`);
+    }
+
+    function renderIndicators() {
+      const indicators = data.indicators;
+      const budgetPercentage = indicators.total ? Math.round(indicators.used / indicators.total * 100) : 0;
+      document.getElementById("metric-active").textContent = indicators.active;
+      document.getElementById("metric-late").textContent = String(indicators.late).padStart(2, "0");
+      document.getElementById("metric-critical").textContent = `${indicators.critical} críticas`;
+      document.getElementById("metric-progress").textContent = `${indicators.progress}%`;
+      document.getElementById("metric-budget").textContent = `${budgetPercentage}%`;
+      document.getElementById("metric-budget-detail").textContent = `${formatCurrency(indicators.used)} de ${formatCurrency(indicators.total)}`;
+    }
 
     function renderProjects() {
       const query = search.value.trim().toLocaleLowerCase("pt-BR");
       const status = filter.value;
-      const matches = projects.filter(project =>
+      const matches = data.projects.filter(project =>
         (status === "all" || project.status === status) &&
         `${project.name} ${project.code} ${project.owner}`.toLocaleLowerCase("pt-BR").includes(query)
       );
       rows.innerHTML = matches.map(project => `
         <tr>
-          <td><div class="project-name">${project.name}</div><div class="project-code">${project.code}</div></td>
-          <td><div class="owner"><span class="avatar" style="background:${project.color}">${project.initials}</span>${project.owner}</div></td>
+          <td><div class="project-name">${escapeHTML(project.name)}</div><div class="project-code">${escapeHTML(project.code)}</div></td>
+          <td><div class="owner"><span class="avatar" style="background:${project.color}">${escapeHTML(initials(project.owner))}</span>${escapeHTML(project.owner)}</div></td>
           <td class="progress-cell"><div class="progress-label"><span>${project.progress}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${project.progress}%"></div></div></td>
           <td><span class="status ${project.status}">${labels[project.status]}</span></td>
-          <td class="budget">${project.budget}</td>
-          <td><span class="deadline ${project.late ? "late" : ""}">${project.late ? "⚠ " : ""}${project.deadline}</span></td>
+          <td class="budget">${formatCurrency(project.budget)}</td>
+          <td><span class="deadline ${project.late ? "late" : ""}">${project.late ? "⚠ " : ""}${escapeHTML(project.deadline)}</span></td>
+          <td><button class="table-action edit-project" type="button" data-id="${escapeHTML(project.id)}">Editar</button> <button class="table-action delete delete-project" type="button" data-id="${escapeHTML(project.id)}">Excluir</button></td>
         </tr>`).join("");
       empty.hidden = matches.length > 0;
+      renderProjectStatus();
+      renderIndicators();
     }
+
+    function openModal(projectId) {
+      const project = projectId ? data.projects.find(item => item.id === projectId) : null;
+      document.getElementById("project-id").value = project ? project.id : "";
+      document.getElementById("project-name").value = project ? project.name : "";
+      document.getElementById("project-code").value = project ? project.code : "";
+      document.getElementById("project-owner").value = project ? project.owner : "";
+      document.getElementById("project-progress").value = project ? project.progress : 0;
+      document.getElementById("project-status").value = project ? project.status : "planning";
+      document.getElementById("project-budget").value = project ? project.budget : 0;
+      document.getElementById("project-deadline").value = project ? project.deadline : "";
+      document.getElementById("project-late").value = project ? String(project.late) : "false";
+      document.getElementById("indicator-active").value = data.indicators.active;
+      document.getElementById("indicator-late").value = data.indicators.late;
+      document.getElementById("indicator-critical").value = data.indicators.critical;
+      document.getElementById("indicator-progress").value = data.indicators.progress;
+      document.getElementById("indicator-used").value = data.indicators.used;
+      document.getElementById("indicator-total").value = data.indicators.total;
+      modal.hidden = false;
+      document.querySelector(".admin-tab.active").click();
+      setTimeout(() => document.getElementById("project-name").focus(), 0);
+    }
+
+    function closeModal() {
+      modal.hidden = true;
+    }
+
+    function saveActivePane() {
+      const activePane = document.querySelector(".admin-tab.active").dataset.pane;
+      if (activePane === "projects-pane") {
+        if (!projectForm.reportValidity()) return;
+        const id = document.getElementById("project-id").value;
+        const owner = document.getElementById("project-owner").value.trim();
+        const project = {
+          id: id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+          name: document.getElementById("project-name").value.trim(),
+          code: document.getElementById("project-code").value.trim(),
+          owner,
+          initials: initials(owner),
+          color: "#e8f4f3",
+          progress: Number(document.getElementById("project-progress").value),
+          status: document.getElementById("project-status").value,
+          budget: Number(document.getElementById("project-budget").value),
+          deadline: document.getElementById("project-deadline").value.trim(),
+          late: document.getElementById("project-late").value === "true"
+        };
+        if (id) data.projects = data.projects.map(item => item.id === id ? project : item);
+        else data.projects.unshift(project);
+      } else {
+        if (!indicatorForm.reportValidity()) return;
+        data.indicators = {
+          active: Number(document.getElementById("indicator-active").value),
+          late: Number(document.getElementById("indicator-late").value),
+          critical: Number(document.getElementById("indicator-critical").value),
+          progress: Number(document.getElementById("indicator-progress").value),
+          used: Number(document.getElementById("indicator-used").value),
+          total: Number(document.getElementById("indicator-total").value)
+        };
+      }
+      saveData();
+      renderProjects();
+      closeModal();
+      showToast("Dados atualizados com sucesso.");
+    }
+
     search.addEventListener("input", renderProjects);
     filter.addEventListener("change", renderProjects);
+    document.getElementById("new-project").addEventListener("click", () => openModal());
+    document.getElementById("manage-data").addEventListener("click", () => openModal());
+    document.getElementById("close-modal").addEventListener("click", closeModal);
+    document.getElementById("cancel-modal").addEventListener("click", closeModal);
+    document.getElementById("save-data").addEventListener("click", saveActivePane);
+    modal.addEventListener("click", event => { if (event.target === modal) closeModal(); });
+    document.querySelectorAll(".admin-tab").forEach(tab => tab.addEventListener("click", () => {
+      document.querySelectorAll(".admin-tab").forEach(item => item.classList.toggle("active", item === tab));
+      document.querySelectorAll(".admin-pane").forEach(pane => pane.hidden = pane.id !== tab.dataset.pane);
+    }));
+    rows.addEventListener("click", event => {
+      const editButton = event.target.closest(".edit-project");
+      const deleteButton = event.target.closest(".delete-project");
+      if (editButton) openModal(editButton.dataset.id);
+      if (deleteButton) {
+        const id = deleteButton.dataset.id;
+        data.projects = data.projects.filter(project => project.id !== id);
+        saveData();
+        renderProjects();
+        showToast("Projeto excluído.");
+      }
+    });
+    document.getElementById("reset-data").addEventListener("click", () => {
+      data = { projects: DEFAULT_PROJECTS.map(project => ({ ...project })), indicators: { ...DEFAULT_INDICATORS } };
+      saveData();
+      renderProjects();
+      closeModal();
+      showToast("Dados demonstrativos restaurados.");
+    });
     renderProjects();
 
     const toast = document.getElementById("toast");
@@ -339,7 +570,6 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
     }
-    document.getElementById("new-project").addEventListener("click", () => showToast("A criação de projetos estará disponível em breve."));
   </script>
 </body>
 </html>
