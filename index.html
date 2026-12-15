@@ -133,7 +133,10 @@
     .deadline { display: inline-flex; gap: 5px; align-items: center; }
     .deadline.late { color: var(--red); }
     .empty-state { text-align: center; color: var(--muted); padding: 27px; font-size: 12px; }
-    .footer-note { color: #8b94a7; text-align: right; font-size: 10px; margin-top: 12px; }
+    .dashboard-footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-top: 1px solid var(--line); margin-top: 26px; padding-top: 16px; }
+    .footer-brand { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; font-weight: 650; }
+    .footer-brand img { display: block; width: 27px; height: 37px; object-fit: contain; }
+    .footer-note { color: #8b94a7; text-align: right; font-size: 10px; }
     .toast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; transition: .2s ease; background: #202a40; color: white; border-radius: 9px; padding: 11px 15px; font-size: 12px; box-shadow: 0 8px 25px #10192c30; }
     .toast.show { transform: translate(-50%, 0); opacity: 1; }
     @media (max-width: 1050px) {
@@ -166,6 +169,8 @@
       .legend { gap: 8px; }
       .panel { padding: 16px; }
       .status-content { justify-content: space-around; }
+      .dashboard-footer { align-items: flex-start; flex-direction: column; gap: 10px; }
+      .footer-note { text-align: left; }
     }
   </style>
 </head>
@@ -283,7 +288,10 @@
           <div id="empty-state" class="empty-state" hidden>Nenhum projeto encontrado com esses filtros.</div>
         </div>
       </section>
-      <div class="footer-note">Dados demonstrativos · Não conectados a fontes reais</div>
+      <footer class="dashboard-footer">
+        <div class="footer-brand"><img src="ig-marca.png" alt=""><span>Instituto de Gestão Pública</span></div>
+        <div class="footer-note">Dados demonstrativos · Não conectados a fontes reais</div>
+      </footer>
     </main>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
