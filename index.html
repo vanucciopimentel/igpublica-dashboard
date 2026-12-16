@@ -115,6 +115,20 @@
     .contract-fill { height: 100%; border-radius: inherit; background: var(--brand-teal); }
     .contract-row:nth-child(2) .contract-fill { background: var(--brand-lime); }
     .contract-row:nth-child(3) .contract-fill { background: #36b28b; }
+    .compliance-card { margin-top: 12px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 9px; background: #fafbfe; }
+    .compliance-heading, .compliance-summary, .compliance-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .compliance-heading strong { font-size: 11px; }
+    .compliance-context, .compliance-detail, .compliance-limit { color: var(--muted); font-size: 10px; }
+    .compliance-context { margin-top: 4px; }
+    .compliance-rate { flex: 0 0 auto; font-size: 22px !important; letter-spacing: -.5px; }
+    .compliance-detail { margin-top: 9px; }
+    .compliance-track { height: 7px; margin: 10px 0; overflow: hidden; border-radius: 10px; background: #edf0f5; }
+    .compliance-fill { width: 0; height: 100%; border-radius: inherit; background: var(--green); }
+    .compliance-fill.over-limit { background: var(--red); }
+    .compliance-status { display: inline-flex; align-items: center; border-radius: 20px; padding: 5px 8px; font-size: 10px; font-weight: 650; }
+    .compliance-status.compliant { background: #e9f8f2; color: #218c6c; }
+    .compliance-status.over-limit { background: #fff0f1; color: var(--red); }
+    .compliance-status.no-data { background: #f0f2f7; color: var(--muted); }
     .projects-panel { padding: 19px 0 0; overflow: hidden; }
     .projects-heading { padding: 0 20px 16px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
     .project-tools { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -348,6 +362,20 @@
             <div class="contract-row"><span>Comissionados</span><div class="contract-track"><div class="contract-fill" id="contract-commissioned-fill"></div></div><strong id="contract-commissioned">31</strong></div>
             <div class="contract-row"><span>Temporários</span><div class="contract-track"><div class="contract-fill" id="contract-temporary-fill"></div></div><strong id="contract-temporary">73</strong></div>
             <div class="contract-row"><span>Efetivos</span><div class="contract-track"><div class="contract-fill" id="contract-permanent-fill"></div></div><strong id="contract-permanent">412</strong></div>
+          </div>
+          <div class="compliance-card" aria-labelledby="server-temporary-title">
+            <div class="compliance-heading">
+              <div><strong id="server-temporary-title">Contratos temporários</strong><div class="compliance-context">Resolução TC nº 296/2025</div></div>
+              <strong class="compliance-rate" id="server-temporary-rate">—</strong>
+            </div>
+            <div class="compliance-detail" id="server-temporary-detail">Temporários ÷ (temporários + efetivos)</div>
+            <div class="compliance-track" role="progressbar" aria-label="Percentual de contratos temporários em relação ao limite de 40%" aria-valuemin="0" aria-valuemax="40" aria-valuenow="0">
+              <div class="compliance-fill" id="server-temporary-limit-fill"></div>
+            </div>
+            <div class="compliance-footer">
+              <span class="compliance-status no-data" id="server-temporary-status">Calculando…</span>
+              <span class="compliance-limit">Limite: 40%</span>
+            </div>
           </div>
         </article>
       </section>
@@ -612,6 +640,30 @@
         "aria-label",
         `${indicators.commissioned} servidores comissionados, ${indicators.temporary} temporários e ${indicators.permanent} efetivos`
       );
+      const contractBase = indicators.temporary + indicators.permanent;
+      const temporaryRate = contractBase ? indicators.temporary / contractBase * 100 : null;
+      const formattedRate = temporaryRate === null ? null : new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(temporaryRate);
+      const temporaryRateStatus = document.getElementById("server-temporary-status");
+      const temporaryLimitTrack = document.querySelector(".compliance-track");
+      document.getElementById("server-temporary-rate").textContent = temporaryRate === null ? "—" : `${formattedRate}%`;
+      document.getElementById("server-temporary-detail").textContent = contractBase
+        ? `${new Intl.NumberFormat("pt-BR").format(indicators.temporary)} de ${new Intl.NumberFormat("pt-BR").format(contractBase)} vínculos considerados (temporários + efetivos)`
+        : "Sem contratos temporários ou efetivos cadastrados";
+      if (temporaryRate === null) {
+        temporaryRateStatus.textContent = "Sem dados";
+        temporaryRateStatus.className = "compliance-status no-data";
+      } else if (temporaryRate <= 40) {
+        temporaryRateStatus.textContent = "Dentro do limite";
+        temporaryRateStatus.className = "compliance-status compliant";
+      } else {
+        temporaryRateStatus.textContent = "Acima do limite";
+        temporaryRateStatus.className = "compliance-status over-limit";
+      }
+      const limitProgress = temporaryRate === null ? 0 : Math.max(0, Math.min(temporaryRate / 40 * 100, 100));
+      document.getElementById("server-temporary-limit-fill").style.width = `${limitProgress}%`;
+      document.getElementById("server-temporary-limit-fill").classList.toggle("over-limit", temporaryRate !== null && temporaryRate > 40);
+      temporaryLimitTrack.setAttribute("aria-valuenow", String(Math.min(temporaryRate ?? 0, 40)));
+      temporaryLimitTrack.setAttribute("aria-valuetext", temporaryRate === null ? "Sem dados" : `${formattedRate}%; limite de 40%`);
     }
 
     function renderProjects() {
