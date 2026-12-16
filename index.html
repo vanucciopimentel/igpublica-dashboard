@@ -141,7 +141,9 @@
     .project-name { color: var(--ink); font-size: 11px; font-weight: 680; }
     .project-code { color: #929aae; font-size: 10px; margin-top: 4px; }
     .owner { display: flex; align-items: center; gap: 8px; }
-    .owner .avatar { width: 25px; height: 25px; font-size: 9px; }
+    .owner-list { display: flex; flex-wrap: wrap; gap: 7px 10px; white-space: normal; }
+    .owner-person { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .owner-person .avatar { width: 25px; height: 25px; flex: 0 0 auto; font-size: 9px; }
     .progress-cell { min-width: 130px; }
     .progress-label { display: flex; justify-content: space-between; margin-bottom: 6px; color: #697389; font-size: 10px; }
     .progress-track { height: 5px; width: 91px; border-radius: 8px; background: #edf0f5; overflow: hidden; }
@@ -177,6 +179,8 @@
     .form-field.full { grid-column: 1 / -1; }
     .form-field label { color: #687287; font-size: 11px; font-weight: 650; }
     .form-field input, .form-field select { width: 100%; height: 39px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); padding: 0 10px; outline: none; }
+    .form-field select[multiple] { height: auto; min-height: 112px; padding: 6px 9px; }
+    .form-hint { color: var(--muted); font-size: 10px; line-height: 1.4; }
     .form-field input:focus, .form-field select:focus { border-color: var(--brand-teal); box-shadow: 0 0 0 3px #08908820; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); }
     .table-action { border: 0; background: transparent; color: var(--brand-teal-dark); font-size: 11px; font-weight: 700; padding: 4px; }
@@ -395,7 +399,7 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>PROJETO</th><th>RESPONSÁVEL</th><th>PROGRESSO</th><th>STATUS</th><th>ORÇAMENTO</th><th>PRAZO</th><th>AÇÕES</th></tr></thead>
+            <thead><tr><th>PROJETO</th><th>RESPONSÁVEIS</th><th>PROGRESSO</th><th>STATUS</th><th>ORÇAMENTO</th><th>PRAZO</th><th>AÇÕES</th></tr></thead>
             <tbody id="project-rows"></tbody>
           </table>
           <div id="empty-state" class="empty-state" hidden>Nenhum projeto encontrado com esses filtros.</div>
@@ -425,7 +429,7 @@
             <div class="form-grid">
               <div class="form-field full"><label for="project-name">Nome do projeto</label><input id="project-name" required maxlength="80"></div>
               <div class="form-field"><label for="project-code">Código</label><input id="project-code" required maxlength="30"></div>
-              <div class="form-field"><label for="project-owner">Responsável</label><select id="project-owner" required></select></div>
+              <div class="form-field full"><label for="project-owner">Responsáveis</label><select id="project-owner" multiple size="4" required aria-describedby="project-owner-hint"></select><small class="form-hint" id="project-owner-hint">Use Ctrl (Windows/Linux) ou Command (Mac) para selecionar mais de uma pessoa.</small></div>
               <div class="form-field"><label for="project-progress">Progresso (%)</label><input id="project-progress" type="number" min="0" max="100" required></div>
               <div class="form-field"><label for="project-status">Status</label><select id="project-status"><option value="active">Em andamento</option><option value="planning">Planejamento</option><option value="completed">Concluído</option></select></div>
               <div class="form-field"><label for="project-budget">Orçamento (R$)</label><input id="project-budget" type="number" min="0" step="100" required></div>
@@ -493,16 +497,21 @@
     const labels = { active: "Em andamento", planning: "Planejamento", completed: "Concluído" };
 
     function normalizeData(saved) {
-      const projects = Array.isArray(saved.projects)
+      const sourceProjects = Array.isArray(saved.projects)
         ? saved.projects
         : DEFAULT_PROJECTS.map(project => ({ ...project }));
+      const projects = sourceProjects.map(project => {
+        const owners = Array.isArray(project.owners) ? project.owners.filter(Boolean) : [project.owner].filter(Boolean);
+        return { ...project, owners, owner: owners[0] || "" };
+      });
+      const projectResponsibles = projects.flatMap(project => project.owners);
       const responsibles = Array.isArray(saved.responsibles)
         ? saved.responsibles
-        : projects.map(project => project.owner);
+        : projectResponsibles;
       return {
         projects,
         indicators: { ...DEFAULT_INDICATORS, ...(saved.indicators || {}) },
-        responsibles: [...new Set([...responsibles, ...projects.map(project => project.owner)].filter(Boolean))]
+        responsibles: [...new Set([...responsibles, ...projectResponsibles].filter(Boolean))]
       };
     }
 
@@ -538,6 +547,10 @@
       return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase();
     }
 
+    function projectOwners(project) {
+      return Array.isArray(project.owners) ? project.owners : project.owner ? [project.owner] : [];
+    }
+
     function formatCurrency(value) {
       return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(value);
     }
@@ -568,7 +581,7 @@
       }
     }
 
-    function renderResponsibleControls(selectedOwner = projectOwner.value) {
+    function renderResponsibleControls(selectedOwners = Array.from(projectOwner.selectedOptions, option => option.value)) {
       const currentFilter = responsibleFilter.value || "all";
       const responsibleNames = [...new Set(data.responsibles)].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
@@ -576,12 +589,13 @@
       responsibleNames.forEach(name => responsibleFilter.add(new Option(name, name)));
       responsibleFilter.value = responsibleNames.includes(currentFilter) ? currentFilter : "all";
 
-      projectOwner.replaceChildren(new Option("Selecione um responsável", ""));
+      projectOwner.replaceChildren();
       responsibleNames.forEach(name => projectOwner.add(new Option(name, name)));
-      if (selectedOwner && !responsibleNames.includes(selectedOwner)) {
-        projectOwner.add(new Option(selectedOwner, selectedOwner));
-      }
-      projectOwner.value = selectedOwner || "";
+      selectedOwners.filter(name => name && !responsibleNames.includes(name))
+        .forEach(name => projectOwner.add(new Option(name, name)));
+      Array.from(projectOwner.options).forEach(option => {
+        option.selected = selectedOwners.includes(option.value);
+      });
 
       const responsibleList = document.getElementById("responsible-list");
       responsibleList.replaceChildren(...responsibleNames.map(name => {
@@ -673,13 +687,13 @@
       const owner = responsibleFilter.value;
       const matches = data.projects.filter(project =>
         (status === "all" || project.status === status) &&
-        (owner === "all" || project.owner === owner) &&
-        `${project.name} ${project.code} ${project.owner}`.toLocaleLowerCase("pt-BR").includes(query)
+        (owner === "all" || projectOwners(project).includes(owner)) &&
+        `${project.name} ${project.code} ${projectOwners(project).join(" ")}`.toLocaleLowerCase("pt-BR").includes(query)
       );
       rows.innerHTML = matches.map(project => `
         <tr>
           <td><div class="project-name">${escapeHTML(project.name)}</div><div class="project-code">${escapeHTML(project.code)}</div></td>
-          <td><div class="owner"><span class="avatar" style="background:${project.color}">${escapeHTML(initials(project.owner))}</span>${escapeHTML(project.owner)}</div></td>
+          <td><div class="owner-list">${projectOwners(project).map(owner => `<span class="owner-person"><span class="avatar" style="background:${project.color}">${escapeHTML(initials(owner))}</span>${escapeHTML(owner)}</span>`).join("")}</div></td>
           <td class="progress-cell"><div class="progress-label"><span>${project.progress}%</span></div><div class="progress-track"><div class="progress-fill" style="width:${project.progress}%"></div></div></td>
           <td><span class="status ${project.status}">${labels[project.status]}</span></td>
           <td class="budget">${formatCurrency(project.budget)}</td>
@@ -693,11 +707,13 @@
 
     function openModal(projectId) {
       const project = projectId ? data.projects.find(item => item.id === projectId) : null;
-      renderResponsibleControls(project ? project.owner : "");
+      renderResponsibleControls(project ? projectOwners(project) : []);
       document.getElementById("project-id").value = project ? project.id : "";
       document.getElementById("project-name").value = project ? project.name : "";
       document.getElementById("project-code").value = project ? project.code : "";
-      document.getElementById("project-owner").value = project ? project.owner : "";
+      Array.from(projectOwner.options).forEach(option => {
+        option.selected = project ? projectOwners(project).includes(option.value) : false;
+      });
       document.getElementById("project-progress").value = project ? project.progress : 0;
       document.getElementById("project-status").value = project ? project.status : "planning";
       document.getElementById("project-budget").value = project ? project.budget : 0;
@@ -727,13 +743,14 @@
       if (activePane === "projects-pane") {
         if (!projectForm.reportValidity()) return;
         const id = document.getElementById("project-id").value;
-        const owner = document.getElementById("project-owner").value.trim();
+        const owners = Array.from(projectOwner.selectedOptions, option => option.value.trim()).filter(Boolean);
         const project = {
           id: id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
           name: document.getElementById("project-name").value.trim(),
           code: document.getElementById("project-code").value.trim(),
-          owner,
-          initials: initials(owner),
+          owner: owners[0],
+          owners,
+          initials: owners.map(initials),
           color: "#e8f4f3",
           progress: Number(document.getElementById("project-progress").value),
           status: document.getElementById("project-status").value,
@@ -741,7 +758,9 @@
           deadline: document.getElementById("project-deadline").value.trim(),
           late: document.getElementById("project-late").value === "true"
         };
-        if (!data.responsibles.includes(owner)) data.responsibles.push(owner);
+        owners.forEach(owner => {
+          if (!data.responsibles.includes(owner)) data.responsibles.push(owner);
+        });
         if (id) data.projects = data.projects.map(item => item.id === id ? project : item);
         else data.projects.unshift(project);
       } else if (activePane === "indicators-pane") {
@@ -799,7 +818,7 @@
       const button = event.target.closest(".remove-responsible");
       if (!button) return;
       const name = button.dataset.name;
-      if (data.projects.some(project => project.owner === name)) {
+      if (data.projects.some(project => projectOwners(project).includes(name))) {
         showToast("Reatribua os projetos antes de remover esse responsável.");
         return;
       }
