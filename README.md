@@ -1,4 +1,4 @@
-# Painel de Gestão - Agrestina 2027
+# Painel de Gestão - Agrestina
 
 Dashboard estático hospedado no GitHub Pages, com projetos, indicadores,
 responsáveis e servidores sincronizados em tempo real pelo Cloud Firestore.
@@ -22,6 +22,10 @@ Na primeira autenticação, se o documento `dashboards/main` ainda não existir,
 os dados locais do navegador são usados para inicializá-lo. Depois disso, o
 Firestore passa a ser a fonte dos dados e as mudanças são sincronizadas entre
 sessões autenticadas.
+
+Os dados existentes são mantidos no ano de 2027. Use o seletor de ano no
+cabeçalho para alternar entre anos; **Novo ano** cria o próximo ano sem dados,
+mantendo os registros dos anos anteriores.
 
 ## Dados e uso
 

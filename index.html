@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7fb">
-  <title>Painel de Gestão - Agrestina 2027</title>
+  <title>Painel de Gestão - Agrestina</title>
   <style>
     :root {
       color-scheme: light;
@@ -50,6 +50,9 @@
     .topbar { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 31px; }
     .crumb { color: var(--muted); font-size: 12px; margin-bottom: 5px; }
     h1 { margin: 0; font-size: clamp(24px, 3vw, 30px); letter-spacing: -.8px; }
+    .page-title-row, .year-controls { display: flex; align-items: center; gap: 10px; }
+    .year-select { min-width: 88px; }
+    .year-add { height: 38px; white-space: nowrap; }
     .top-actions { display: flex; gap: 10px; align-items: center; }
     .icon-button, .primary-button { border: 1px solid var(--line); border-radius: 9px; background: white; color: #4c566d; height: 39px; padding: 0 13px; }
     .icon-button { width: 39px; padding: 0; font-size: 16px; position: relative; }
@@ -229,6 +232,7 @@
       .charts { grid-template-columns: 1fr; }
       .topbar { margin-bottom: 24px; }
       .top-actions .icon-button { display: none; }
+      .page-title-row { align-items: flex-start; flex-direction: column; gap: 8px; }
     }
     @media (max-width: 500px) {
       .overview { align-items: flex-start; flex-direction: column; }
@@ -252,7 +256,7 @@
   <div class="auth-screen" id="auth-screen">
     <section class="card auth-card" aria-labelledby="auth-title">
       <img src="igpublica-marca.png" alt="iGPública — Instituto de Gestão Pública">
-      <h1 id="auth-title">Painel de Gestão - Agrestina 2027</h1>
+      <h1 id="auth-title">Painel de Gestão - Agrestina</h1>
       <p>Acesse com a conta Google autorizada para consultar e atualizar os dados sincronizados.</p>
       <button class="primary-button" id="google-sign-in" type="button">Entrar com Google</button>
       <button class="secondary-button" id="auth-sign-out" type="button" hidden>Sair da outra conta</button>
@@ -285,7 +289,18 @@
 
     <main id="visao-geral">
       <header class="topbar">
-        <div><div class="crumb">Workspace <span aria-hidden="true">/</span> Visão geral</div><h1>Painel de Gestão - Agrestina 2027</h1></div>
+        <div>
+          <div class="crumb">Workspace <span aria-hidden="true">/</span> Visão geral</div>
+          <div class="page-title-row">
+            <h1>Painel de Gestão - Agrestina</h1>
+            <div class="year-controls">
+              <select id="year-select" class="period-select year-select" aria-label="Ano do painel">
+                <option value="2027">2027</option>
+              </select>
+              <button class="secondary-button year-add" id="add-year" type="button">＋ Novo ano</button>
+            </div>
+          </div>
+        </div>
         <div class="top-actions">
           <button class="icon-button" aria-label="Notificações">♧<span class="notification-dot"></span></button>
           <span class="auth-user" id="auth-user" hidden></span>
@@ -480,6 +495,7 @@
     const auth = getAuth(firebaseApp);
     const firestore = getFirestore(firebaseApp);
     const dashboardDocument = doc(firestore, "dashboards", "main");
+    const INITIAL_YEAR = "2027";
     const googleProvider = new GoogleAuthProvider();
     const DEFAULT_PROJECTS = [
       { id: "1", name: "Plataforma e-commerce", code: "PRJ-2025-012", owner: "Ana Martins", color: "#fce9e5", progress: 78, status: "active", budget: 48000, deadline: "18 Jun, 2025", late: false },
@@ -527,6 +543,8 @@
     }
 
     let data = loadLocalData();
+    let yearData = { [INITIAL_YEAR]: data };
+    let selectedYear = INITIAL_YEAR;
     let hasCloudAccess = false;
     let unsubscribeDashboard = null;
     const rows = document.getElementById("project-rows");
@@ -538,6 +556,29 @@
     const indicatorForm = document.getElementById("indicator-form");
     const responsibleFilter = document.getElementById("responsible-filter");
     const projectOwner = document.getElementById("project-owner");
+    const yearSelect = document.getElementById("year-select");
+    const addYearButton = document.getElementById("add-year");
+
+    function emptyYearData() {
+      return {
+        projects: [],
+        indicators: { active: 0, late: 0, critical: 0, progress: 0, used: 0, total: 0, commissioned: 0, temporary: 0, permanent: 0 },
+        responsibles: []
+      };
+    }
+
+    function readYearData(saved) {
+      if (saved.years && typeof saved.years === "object" && !Array.isArray(saved.years)) {
+        return Object.fromEntries(Object.entries(saved.years).map(([year, yearRecord]) => [year, normalizeData(yearRecord)]));
+      }
+      return { [INITIAL_YEAR]: normalizeData(saved) };
+    }
+
+    function renderYearOptions() {
+      const years = [...new Set([INITIAL_YEAR, ...Object.keys(yearData)])].sort((a, b) => Number(a) - Number(b));
+      yearSelect.replaceChildren(...years.map(year => new Option(year, year)));
+      yearSelect.value = selectedYear;
+    }
 
     function escapeHTML(value) {
       return String(value).replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[character]);
@@ -561,7 +602,9 @@
 
     async function saveData() {
       if (!hasCloudAccess) throw new Error("Firestore is not connected for this session.");
-      await setDoc(dashboardDocument, { ...data, updatedAt: new Date().toISOString() });
+      const updatedYearData = { ...yearData, [selectedYear]: normalizeData(data) };
+      await setDoc(dashboardDocument, { years: updatedYearData, updatedAt: new Date().toISOString() });
+      yearData = updatedYearData;
       setSyncStatus("Sincronizado");
     }
 
@@ -853,6 +896,36 @@
       closeModal();
       showToast("Dados demonstrativos restaurados.");
     });
+    yearSelect.addEventListener("change", () => {
+      selectedYear = yearSelect.value;
+      data = yearData[selectedYear] || emptyYearData();
+      yearData[selectedYear] = data;
+      renderProjects();
+    });
+    addYearButton.addEventListener("click", async () => {
+      if (addYearButton.disabled) return;
+      addYearButton.disabled = true;
+      const previousYear = selectedYear;
+      const previousData = JSON.parse(JSON.stringify(data));
+      const previousYearData = yearData;
+      const nextYear = String(Math.max(...Object.keys(yearData).map(Number), Number(INITIAL_YEAR)) + 1);
+      yearData = { ...yearData, [nextYear]: emptyYearData() };
+      selectedYear = nextYear;
+      data = yearData[nextYear];
+      renderYearOptions();
+      renderProjects();
+      if (!await persistData(previousData)) {
+        yearData = previousYearData;
+        selectedYear = previousYear;
+        data = previousData;
+        renderYearOptions();
+        renderProjects();
+        addYearButton.disabled = false;
+        return;
+      }
+      showToast(`Ano ${nextYear} criado sem dados.`);
+      addYearButton.disabled = false;
+    });
     const toast = document.getElementById("toast");
     let toastTimer;
     function showToast(message) {
@@ -903,11 +976,10 @@
       const stateVersion = ++authStateVersion;
       const incomingEmail = user?.email?.toLocaleLowerCase("en-US");
       if (hasCloudAccess && incomingEmail !== authorizedEmail.toLocaleLowerCase("en-US")) {
-        data = {
-          projects: [],
-          indicators: { active: 0, late: 0, critical: 0, progress: 0, used: 0, total: 0, commissioned: 0, temporary: 0, permanent: 0 },
-          responsibles: []
-        };
+        yearData = { [INITIAL_YEAR]: emptyYearData() };
+        selectedYear = INITIAL_YEAR;
+        data = emptyYearData();
+        renderYearOptions();
         renderProjects();
       }
       if (unsubscribeDashboard) {
@@ -941,18 +1013,34 @@
         const snapshot = await getDoc(dashboardDocument);
         if (stateVersion !== authStateVersion) return;
         if (snapshot.exists()) {
-          data = normalizeData(snapshot.data());
+          const saved = snapshot.data();
+          yearData = readYearData(saved);
+          if (!yearData[INITIAL_YEAR]) yearData[INITIAL_YEAR] = emptyYearData();
+          selectedYear = INITIAL_YEAR;
+          data = yearData[selectedYear];
+          hasCloudAccess = true;
+          if (!saved.years || !saved.years[INITIAL_YEAR]) {
+            await setDoc(dashboardDocument, { years: yearData, updatedAt: new Date().toISOString() });
+            if (stateVersion !== authStateVersion) return;
+          }
         } else {
           data = loadLocalData();
+          yearData = { [INITIAL_YEAR]: data };
+          selectedYear = INITIAL_YEAR;
           hasCloudAccess = true;
-          await setDoc(dashboardDocument, { ...data, updatedAt: new Date().toISOString() });
+          await setDoc(dashboardDocument, { years: yearData, updatedAt: new Date().toISOString() });
           if (stateVersion !== authStateVersion) return;
         }
+        renderYearOptions();
         hasCloudAccess = true;
         unsubscribeDashboard = onSnapshot(dashboardDocument, cloudSnapshot => {
           if (stateVersion !== authStateVersion) return;
           if (!cloudSnapshot.exists()) return;
-          data = normalizeData(cloudSnapshot.data());
+          yearData = readYearData(cloudSnapshot.data());
+          if (!yearData[INITIAL_YEAR]) yearData[INITIAL_YEAR] = emptyYearData();
+          if (!yearData[selectedYear]) yearData[selectedYear] = emptyYearData();
+          data = yearData[selectedYear];
+          renderYearOptions();
           setSyncStatus("Sincronizado");
           renderProjects();
         }, error => {
