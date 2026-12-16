@@ -565,12 +565,15 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
     import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
     import { doc, getDoc, getFirestore, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-    import { authorizedEmail, firebaseConfig } from "./firebase-config.js";
+    import { authorizedEmails, firebaseConfig } from "./firebase-config.js";
 
     const firebaseApp = initializeApp(firebaseConfig);
     const auth = getAuth(firebaseApp);
     const firestore = getFirestore(firebaseApp);
     const dashboardDocument = doc(firestore, "dashboards", "main");
+    const isAuthorizedEmail = email => authorizedEmails.some(
+      authorized => authorized.toLocaleLowerCase("en-US") === email?.toLocaleLowerCase("en-US")
+    );
     const INITIAL_YEAR = "2027";
     const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
     const googleProvider = new GoogleAuthProvider();
@@ -1348,7 +1351,7 @@
     onAuthStateChanged(auth, async user => {
       const stateVersion = ++authStateVersion;
       const incomingEmail = user?.email?.toLocaleLowerCase("en-US");
-      if (hasCloudAccess && incomingEmail !== authorizedEmail.toLocaleLowerCase("en-US")) {
+      if (hasCloudAccess && !isAuthorizedEmail(incomingEmail)) {
         yearData = { [INITIAL_YEAR]: emptyYearData() };
         selectedYear = INITIAL_YEAR;
         data = emptyYearData();
@@ -1373,7 +1376,7 @@
 
       googleSignIn.hidden = true;
       authError.textContent = "";
-      if (!user.email || user.email.toLocaleLowerCase("en-US") !== authorizedEmail.toLocaleLowerCase("en-US")) {
+      if (!isAuthorizedEmail(user.email)) {
         hasCloudAccess = false;
         authError.textContent = `A conta ${user.email || "Google"} não está autorizada para este painel.`;
         authSignOut.hidden = false;

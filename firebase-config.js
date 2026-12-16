@@ -8,4 +8,7 @@ export const firebaseConfig = {
   measurementId: "G-GGH5VSP5MD"
 };
 
-export const authorizedEmail = "vanuccio@gmail.com";
+export const authorizedEmails = [
+  "vanuccio@gmail.com",
+  "wlafelixpereiraad@gmail.com"
+];

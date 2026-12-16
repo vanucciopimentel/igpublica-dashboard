@@ -2,7 +2,7 @@
 
 Dashboard estático hospedado no GitHub Pages, com projetos, indicadores,
 responsáveis e servidores sincronizados em tempo real pelo Cloud Firestore.
-O acesso ao painel e às gravações é restrito à conta Google autorizada.
+O acesso ao painel e às gravações é restrito às contas Google autorizadas.
 
 ## Configuração do Firebase
 
@@ -11,7 +11,8 @@ O acesso ao painel e às gravações é restrito à conta Google autorizada.
 3. Em **Authentication → Settings → Authorized domains**, adicione
    `vanucciopimentel.github.io`.
 4. Publique as regras de `firestore.rules` no Firestore (aba **Rules**).
-   As regras permitem acesso apenas à conta autorizada no arquivo.
+   As regras permitem acesso apenas aos e-mails listados em
+   `firebase-config.js` e `firestore.rules`; mantenha as duas listas iguais.
 5. Confira a configuração do app Web em `firebase-config.js`.
 
 O arquivo de configuração do Firebase Web é enviado junto com a página; a
