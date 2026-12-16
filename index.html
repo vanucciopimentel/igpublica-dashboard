@@ -78,6 +78,7 @@
     .metric-note b { color: var(--green); font-weight: 650; }
     .metric-note .warning { color: var(--amber); }
     .charts { display: grid; grid-template-columns: minmax(0, 1.45fr) repeat(2, minmax(230px, 1fr)); gap: 16px; margin-bottom: 19px; }
+    .finance-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 19px; }
     .panel { padding: 19px 20px; }
     .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
     h2 { font-size: 14px; margin: 0; letter-spacing: -.2px; }
@@ -132,6 +133,26 @@
     .compliance-status.compliant { background: #e9f8f2; color: #218c6c; }
     .compliance-status.over-limit { background: #fff0f1; color: var(--red); }
     .compliance-status.no-data { background: #f0f2f7; color: var(--muted); }
+    .personnel-chart-wrap { overflow-x: auto; }
+    .personnel-chart { display: block; width: 100%; min-width: 620px; height: auto; margin-top: 16px; overflow: visible; }
+    .personnel-chart text { fill: var(--muted); font: 10px sans-serif; }
+    .personnel-chart .grid-line { stroke: #edf0f5; stroke-dasharray: 4 4; }
+    .personnel-chart .expense-line { fill: none; stroke: var(--brand-teal); stroke-linecap: round; stroke-linejoin: round; stroke-width: 3; }
+    .personnel-chart .expense-point { fill: white; stroke: var(--brand-teal); stroke-width: 2; }
+    .finance-total { color: var(--ink); font-size: 19px; font-weight: 740; letter-spacing: -.4px; }
+    .amendment-list { display: grid; gap: 0; padding: 0; margin: 14px 0 0; list-style: none; }
+    .amendment-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 12px; }
+    .amendment-row strong { color: var(--ink); white-space: nowrap; }
+    .finance-empty { color: var(--muted); font-size: 11px; padding: 14px 0 2px; }
+    .monthly-expenses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .amendment-edit-list { display: grid; gap: 10px; }
+    .amendment-edit-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, .7fr) auto; align-items: end; gap: 9px; }
+    .remove-amendment { height: 39px; }
+    .finance-form-section { margin: 0 0 18px; }
+    .finance-form-section:last-child { margin-bottom: 0; }
+    .finance-form-section h3 { margin: 0 0 5px; font-size: 12px; }
+    .finance-form-section .form-hint { display: block; margin-bottom: 11px; }
+    .finance-total-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; font-size: 11px; }
     .projects-panel { padding: 19px 0 0; overflow: hidden; }
     .projects-heading { padding: 0 20px 16px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
     .project-tools { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -188,7 +209,7 @@
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); }
     .table-action { border: 0; background: transparent; color: var(--brand-teal-dark); font-size: 11px; font-weight: 700; padding: 4px; }
     .table-action.delete { color: var(--red); }
-    .admin-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+    .admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
     .admin-tab { height: 34px; border: 1px solid var(--line); border-radius: 8px; background: white; color: #697389; padding: 0 11px; font-size: 11px; }
     .admin-tab.active { border-color: var(--brand-teal-soft); background: var(--brand-teal-soft); color: var(--brand-teal-dark); font-weight: 700; }
     .admin-pane[hidden] { display: none; }
@@ -217,6 +238,7 @@
       .app { grid-template-columns: 210px minmax(0, 1fr); }
       .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .finance-panels { grid-template-columns: 1fr; }
       .contract-panel { grid-column: 1 / -1; }
       .status-content { gap: 15px; }
     }
@@ -246,6 +268,9 @@
       .project-tools .filter-select { flex: 1; min-width: 0; }
       .legend { gap: 8px; }
       .panel { padding: 16px; }
+      .monthly-expenses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .amendment-edit-row { grid-template-columns: minmax(0, 1fr) minmax(100px, .7fr) auto; gap: 6px; }
+      .remove-amendment { padding-inline: 8px; }
       .status-content { justify-content: space-around; }
       .dashboard-footer { align-items: flex-start; flex-direction: column; gap: 10px; }
       .footer-note { text-align: left; }
@@ -399,6 +424,28 @@
         </article>
       </section>
 
+      <section class="finance-panels" aria-label="Despesas com pessoal e emendas parlamentares">
+        <article class="card panel">
+          <div class="panel-heading">
+            <div><h2>Evolução das despesas com pessoal</h2><div class="panel-subtitle" id="personnel-expense-subtitle">Valores mensais do ano selecionado</div></div>
+            <strong class="finance-total" id="personnel-expense-total">R$ 0</strong>
+          </div>
+          <div class="personnel-chart-wrap">
+            <svg class="personnel-chart" id="personnel-expense-chart" viewBox="0 0 720 250" role="img" aria-label="Gráfico mensal das despesas com pessoal">
+              <g id="personnel-expense-chart-content"></g>
+            </svg>
+          </div>
+        </article>
+        <article class="card panel">
+          <div class="panel-heading">
+            <div><h2>Emendas parlamentares previstas</h2><div class="panel-subtitle">Valores previstos por deputado</div></div>
+          </div>
+          <div class="finance-total-row"><strong>Total previsto</strong><strong class="finance-total" id="amendment-total">R$ 0</strong></div>
+          <ul class="amendment-list" id="amendment-list"></ul>
+          <div class="finance-empty" id="amendment-empty">Nenhum valor de emenda cadastrado para este ano.</div>
+        </article>
+      </section>
+
       <section class="card projects-panel" id="projetos">
         <div class="projects-heading">
           <div><h2>Projetos recentes</h2><div class="panel-subtitle">Status, responsáveis, prazos e orçamento</div></div>
@@ -437,6 +484,7 @@
           <button class="admin-tab active" type="button" data-pane="projects-pane">Projetos</button>
           <button class="admin-tab" type="button" data-pane="responsibles-pane">Responsáveis</button>
           <button class="admin-tab" type="button" data-pane="indicators-pane">Indicadores</button>
+          <button class="admin-tab" type="button" data-pane="finance-pane">Finanças</button>
         </div>
         <div class="admin-pane" id="projects-pane">
           <form id="project-form">
@@ -477,6 +525,19 @@
             </div>
           </form>
         </div>
+        <div class="admin-pane" id="finance-pane" hidden>
+          <section class="finance-form-section">
+            <h3>Despesas mensais com pessoal</h3>
+            <small class="form-hint">Informe o valor total de cada mês do ano selecionado. Use zero se não houver valor.</small>
+            <div class="monthly-expenses" id="monthly-expenses-fields"></div>
+          </section>
+          <section class="finance-form-section">
+            <h3>Emendas parlamentares previstas</h3>
+            <small class="form-hint">Informe o deputado e o respectivo valor previsto; o total será calculado automaticamente.</small>
+            <div class="amendment-edit-list" id="amendment-edit-list"></div>
+            <button class="secondary-button" id="add-amendment" type="button">＋ Adicionar deputado</button>
+          </section>
+        </div>
       </div>
       <div class="modal-actions">
         <button class="secondary-button" id="cancel-modal" type="button">Cancelar</button>
@@ -496,6 +557,7 @@
     const firestore = getFirestore(firebaseApp);
     const dashboardDocument = doc(firestore, "dashboards", "main");
     const INITIAL_YEAR = "2027";
+    const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
     const googleProvider = new GoogleAuthProvider();
     const DEFAULT_PROJECTS = [
       { id: "1", name: "Plataforma e-commerce", code: "PRJ-2025-012", owner: "Ana Martins", color: "#fce9e5", progress: 78, status: "active", budget: 48000, deadline: "18 Jun, 2025", late: false },
@@ -524,10 +586,24 @@
       const responsibles = Array.isArray(saved.responsibles)
         ? saved.responsibles
         : projectResponsibles;
+      const personnelExpenses = Array.isArray(saved.personnelExpenses)
+        ? Array.from({ length: 12 }, (_, index) => {
+          const amount = Number(saved.personnelExpenses[index]);
+          return Number.isFinite(amount) && amount >= 0 ? amount : 0;
+        })
+        : Array(12).fill(0);
+      const amendments = Array.isArray(saved.amendments)
+        ? saved.amendments.filter(item => item && typeof item === "object").map(item => ({
+          deputy: typeof item.deputy === "string" ? item.deputy.trim() : "",
+          amount: Number.isFinite(Number(item.amount)) && Number(item.amount) >= 0 ? Number(item.amount) : 0
+        })).filter(item => item.deputy)
+        : [];
       return {
         projects,
         indicators: { ...DEFAULT_INDICATORS, ...(saved.indicators || {}) },
-        responsibles: [...new Set([...responsibles, ...projectResponsibles].filter(Boolean))]
+        responsibles: [...new Set([...responsibles, ...projectResponsibles].filter(Boolean))],
+        personnelExpenses,
+        amendments
       };
     }
 
@@ -558,12 +634,15 @@
     const projectOwner = document.getElementById("project-owner");
     const yearSelect = document.getElementById("year-select");
     const addYearButton = document.getElementById("add-year");
+    let amendmentRowSequence = 0;
 
     function emptyYearData() {
       return {
         projects: [],
         indicators: { active: 0, late: 0, critical: 0, progress: 0, used: 0, total: 0, commissioned: 0, temporary: 0, permanent: 0 },
-        responsibles: []
+        responsibles: [],
+        personnelExpenses: Array(12).fill(0),
+        amendments: []
       };
     }
 
@@ -594,6 +673,10 @@
 
     function formatCurrency(value) {
       return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(value);
+    }
+
+    function formatFinanceCurrency(value) {
+      return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(value);
     }
 
     function setSyncStatus(message) {
@@ -723,6 +806,52 @@
       temporaryLimitTrack.setAttribute("aria-valuetext", temporaryRate === null ? "Sem dados" : `${formattedRate}%; limite de 40%`);
     }
 
+    function renderFinance() {
+      const expenses = data.personnelExpenses;
+      const annualExpenses = expenses.reduce((total, amount) => total + amount, 0);
+      const maximum = Math.max(...expenses, 0);
+      const left = 55;
+      const right = 704;
+      const top = 24;
+      const bottom = 194;
+      const plotHeight = bottom - top;
+      const points = expenses.map((amount, index) => {
+        const x = left + index * (right - left) / (MONTHS.length - 1);
+        const y = bottom - (maximum ? amount / maximum * plotHeight : 0);
+        return { x, y, amount, month: MONTHS[index] };
+      });
+      const grid = [0, 1, 2, 3].map(index => {
+        const y = top + index * plotHeight / 3;
+        const value = maximum * (1 - index / 3);
+        return `<line class="grid-line" x1="${left}" y1="${y}" x2="${right}" y2="${y}"></line><text x="${left - 7}" y="${y - 5}" text-anchor="end">${escapeHTML(new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(value))}</text>`;
+      }).join("");
+      const line = points.map(point => `${point.x},${point.y}`).join(" ");
+      const pointMarkup = points.map(point => `<circle class="expense-point" cx="${point.x}" cy="${point.y}" r="4"><title>${escapeHTML(point.month)}: ${escapeHTML(formatFinanceCurrency(point.amount))}</title></circle><text x="${point.x}" y="${bottom + 24}" text-anchor="middle">${escapeHTML(point.month.slice(0, 3))}</text>`).join("");
+      document.getElementById("personnel-expense-total").textContent = formatFinanceCurrency(annualExpenses);
+      document.getElementById("personnel-expense-subtitle").textContent = `Valores mensais de ${selectedYear}`;
+      document.getElementById("personnel-expense-chart").setAttribute(
+        "aria-label",
+        `Despesas com pessoal em ${selectedYear}; total anual ${formatFinanceCurrency(annualExpenses)}. ${points.map(point => `${point.month}: ${formatFinanceCurrency(point.amount)}`).join("; ")}`
+      );
+      document.getElementById("personnel-expense-chart-content").innerHTML =
+        `${grid}<polyline class="expense-line" points="${line}"></polyline>${pointMarkup}`;
+
+      const totalAmendments = data.amendments.reduce((total, item) => total + item.amount, 0);
+      const amendmentList = document.getElementById("amendment-list");
+      amendmentList.replaceChildren(...data.amendments.map(item => {
+        const row = document.createElement("li");
+        row.className = "amendment-row";
+        const deputy = document.createElement("span");
+        deputy.textContent = item.deputy;
+        const amount = document.createElement("strong");
+        amount.textContent = formatFinanceCurrency(item.amount);
+        row.append(deputy, amount);
+        return row;
+      }));
+      document.getElementById("amendment-total").textContent = formatFinanceCurrency(totalAmendments);
+      document.getElementById("amendment-empty").hidden = data.amendments.length > 0;
+    }
+
     function renderProjects() {
       const query = search.value.trim().toLocaleLowerCase("pt-BR");
       const status = filter.value;
@@ -746,6 +875,7 @@
       empty.hidden = matches.length > 0;
       renderProjectStatus();
       renderIndicators();
+      renderFinance();
     }
 
     function openModal(projectId) {
@@ -774,6 +904,70 @@
       modal.hidden = false;
       document.querySelector('.admin-tab[data-pane="projects-pane"]').click();
       setTimeout(() => document.getElementById("project-name").focus(), 0);
+    }
+
+    function createAmendmentEditRow(deputy = "", amount = 0) {
+      const rowId = `amendment-${++amendmentRowSequence}`;
+      const row = document.createElement("div");
+      row.className = "amendment-edit-row";
+      const deputyField = document.createElement("div");
+      deputyField.className = "form-field";
+      const deputyLabel = document.createElement("label");
+      deputyLabel.htmlFor = `${rowId}-deputy`;
+      deputyLabel.textContent = "Deputado";
+      const deputyInput = document.createElement("input");
+      deputyInput.id = `${rowId}-deputy`;
+      deputyInput.type = "text";
+      deputyInput.maxLength = 100;
+      deputyInput.required = true;
+      deputyInput.value = deputy;
+      deputyField.append(deputyLabel, deputyInput);
+
+      const amountField = document.createElement("div");
+      amountField.className = "form-field";
+      const amountLabel = document.createElement("label");
+      amountLabel.htmlFor = `${rowId}-amount`;
+      amountLabel.textContent = "Valor previsto (R$)";
+      const amountInput = document.createElement("input");
+      amountInput.id = `${rowId}-amount`;
+      amountInput.type = "number";
+      amountInput.min = "0";
+      amountInput.step = "0.01";
+      amountInput.required = true;
+      amountInput.value = String(amount);
+      amountField.append(amountLabel, amountInput);
+
+      const removeButton = document.createElement("button");
+      removeButton.className = "secondary-button remove-amendment";
+      removeButton.type = "button";
+      removeButton.textContent = "Remover";
+      removeButton.setAttribute("aria-label", `Remover emenda de ${deputy || "deputado"}`);
+      row.append(deputyField, amountField, removeButton);
+      return row;
+    }
+
+    function renderFinanceForm() {
+      const monthlyFields = document.getElementById("monthly-expenses-fields");
+      monthlyFields.replaceChildren(...MONTHS.map((month, index) => {
+        const field = document.createElement("div");
+        field.className = "form-field";
+        const label = document.createElement("label");
+        label.htmlFor = `monthly-expense-${index}`;
+        label.textContent = month;
+        const input = document.createElement("input");
+        input.id = `monthly-expense-${index}`;
+        input.type = "number";
+        input.min = "0";
+        input.step = "0.01";
+        input.required = true;
+        input.value = String(data.personnelExpenses[index] ?? 0);
+        input.setAttribute("aria-label", `Despesas com pessoal em ${month}`);
+        field.append(label, input);
+        return field;
+      }));
+      document.getElementById("amendment-edit-list").replaceChildren(
+        ...data.amendments.map(item => createAmendmentEditRow(item.deputy, item.amount))
+      );
     }
 
     function closeModal() {
@@ -819,6 +1013,23 @@
           temporary: Number(document.getElementById("indicator-temporary").value),
           permanent: Number(document.getElementById("indicator-permanent").value)
         };
+      } else if (activePane === "finance-pane") {
+        const monthlyExpenseInputs = Array.from({ length: 12 }, (_, index) => document.getElementById(`monthly-expense-${index}`));
+        const amendmentRows = Array.from(document.querySelectorAll("#amendment-edit-list .amendment-edit-row"));
+        const inputs = [...monthlyExpenseInputs, ...amendmentRows.flatMap(row => Array.from(row.querySelectorAll("input")))];
+        const invalidInput = inputs.find(input => !input.reportValidity());
+        if (invalidInput) return;
+        const amendments = amendmentRows.map(row => {
+          const [deputyInput, amountInput] = row.querySelectorAll("input");
+          return { deputy: deputyInput.value.trim(), amount: amountInput.valueAsNumber };
+        });
+        const uniqueDeputies = new Set(amendments.map(item => item.deputy.toLocaleLowerCase("pt-BR")));
+        if (uniqueDeputies.size !== amendments.length) {
+          showToast("Cada deputado deve aparecer apenas uma vez.");
+          return;
+        }
+        data.personnelExpenses = monthlyExpenseInputs.map(input => input.valueAsNumber);
+        data.amendments = amendments;
       }
       if (!await persistData(previousData)) return;
       renderProjects();
@@ -839,7 +1050,18 @@
       document.querySelectorAll(".admin-tab").forEach(item => item.classList.toggle("active", item === tab));
       document.querySelectorAll(".admin-pane").forEach(pane => pane.hidden = pane.id !== tab.dataset.pane);
       document.getElementById("save-data").hidden = tab.dataset.pane === "responsibles-pane";
+      if (tab.dataset.pane === "finance-pane") renderFinanceForm();
     }));
+    document.getElementById("add-amendment").addEventListener("click", () => {
+      const amendmentEditList = document.getElementById("amendment-edit-list");
+      const row = createAmendmentEditRow();
+      amendmentEditList.append(row);
+      row.querySelector("input").focus();
+    });
+    document.getElementById("amendment-edit-list").addEventListener("click", event => {
+      const removeButton = event.target.closest(".remove-amendment");
+      if (removeButton) removeButton.closest(".amendment-edit-row").remove();
+    });
     document.getElementById("responsible-add-form").addEventListener("submit", async event => {
       event.preventDefault();
       const input = document.getElementById("responsible-name");
@@ -889,7 +1111,9 @@
       data = {
         projects: DEFAULT_PROJECTS.map(project => ({ ...project })),
         indicators: { ...DEFAULT_INDICATORS },
-        responsibles: [...DEFAULT_RESPONSIBLES]
+        responsibles: [...DEFAULT_RESPONSIBLES],
+        personnelExpenses: Array(12).fill(0),
+        amendments: []
       };
       if (!await persistData(previousData)) return;
       renderProjects();

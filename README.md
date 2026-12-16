@@ -32,6 +32,9 @@ mantendo os registros dos anos anteriores.
 Use **Novo projeto** para cadastrar projetos e **Gerenciar dados** para editar
 projetos, indicadores, responsáveis e servidores. Também é possível filtrar os
 projetos por status, texto e responsável.
+Na aba **Finanças**, registre despesas com pessoal mês a mês e valores previstos
+de emendas por deputado; os gráficos e o total são atualizados automaticamente
+e ficam associados ao ano selecionado.
 
 Para uso local, sirva a pasta por HTTP (por exemplo, `python3 -m http.server`)
 e abra a página pelo endereço local. O login Google exige que o domínio usado
