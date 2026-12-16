@@ -346,15 +346,15 @@
       <section class="metrics" aria-label="Indicadores">
         <article class="card metric">
           <div class="metric-label">Projetos ativos</div><div class="metric-main"><div class="metric-value" id="metric-active">12</div><div class="metric-icon">▦</div></div>
-          <div class="metric-note"><b>↑ 2</b> <span>em relação ao mês passado</span></div>
+          <div class="metric-note" id="metric-active-detail"><span>Calculando projetos em andamento</span></div>
         </article>
         <article class="card metric">
           <div class="metric-label">Tarefas atrasadas</div><div class="metric-main"><div class="metric-value" id="metric-late">08</div><div class="metric-icon">◷</div></div>
-          <div class="metric-note"><span class="warning" id="metric-critical">3 críticas</span> <span>precisam de atenção</span></div>
+          <div class="metric-note"><span class="warning" id="metric-critical">0 críticas</span> <span>precisam de atenção</span></div>
         </article>
         <article class="card metric">
           <div class="metric-label">Progresso médio</div><div class="metric-main"><div class="metric-value" id="metric-progress">68%</div><div class="metric-icon">↗</div></div>
-          <div class="metric-note"><b>↑ 6%</b> <span>desde o mês passado</span></div>
+          <div class="metric-note" id="metric-progress-detail"><span>Média dos projetos cadastrados</span></div>
         </article>
         <article class="card metric">
           <div class="metric-label">Orçamento utilizado</div><div class="metric-main"><div class="metric-value" id="metric-budget">72%</div><div class="metric-icon">＄</div></div>
@@ -517,12 +517,6 @@
         <div class="admin-pane" id="indicators-pane" hidden>
           <form id="indicator-form">
             <div class="form-grid">
-              <div class="form-field"><label for="indicator-active">Projetos ativos</label><input id="indicator-active" type="number" min="0" required></div>
-              <div class="form-field"><label for="indicator-late">Tarefas atrasadas</label><input id="indicator-late" type="number" min="0" required></div>
-              <div class="form-field"><label for="indicator-critical">Tarefas críticas</label><input id="indicator-critical" type="number" min="0" required></div>
-              <div class="form-field"><label for="indicator-progress">Progresso médio (%)</label><input id="indicator-progress" type="number" min="0" max="100" required></div>
-              <div class="form-field"><label for="indicator-used">Orçamento utilizado (R$)</label><input id="indicator-used" type="number" min="0" step="100" required></div>
-              <div class="form-field"><label for="indicator-total">Orçamento total (R$)</label><input id="indicator-total" type="number" min="0" step="100" required></div>
               <div class="form-field"><label for="indicator-commissioned">Servidores comissionados</label><input id="indicator-commissioned" type="number" min="0" required></div>
               <div class="form-field"><label for="indicator-temporary">Servidores temporários</label><input id="indicator-temporary" type="number" min="0" required></div>
               <div class="form-field full"><label for="indicator-permanent">Servidores efetivos</label><input id="indicator-permanent" type="number" min="0" required></div>
@@ -760,17 +754,39 @@
       document.querySelector(".donut").setAttribute("aria-label", `${percentage(active)}% em andamento, ${percentage(planning)}% em planejamento, ${percentage(completed)}% concluídos`);
     }
 
+    function calculateProjectMetrics(projects) {
+      const active = projects.filter(project => project.status === "active").length;
+      const lateProjects = projects.filter(project => project.late);
+      const late = lateProjects.length;
+      const critical = lateProjects.filter(project => Number(project.progress) < 50).length;
+      const progress = projects.length
+        ? Math.round(projects.reduce((total, project) => total + Number(project.progress || 0), 0) / projects.length)
+        : 0;
+      const total = projects.reduce((sum, project) => sum + Number(project.budget || 0), 0);
+      const used = projects.reduce((sum, project) =>
+        sum + Number(project.budget || 0) * Math.max(0, Math.min(100, Number(project.progress || 0))) / 100,
+      0);
+
+      return { active, late, critical, progress, used: Math.round(used), total };
+    }
+
     function renderIndicators() {
       const indicators = data.indicators;
-      const budgetPercentage = indicators.total ? Math.round(indicators.used / indicators.total * 100) : 0;
+      const projectMetrics = calculateProjectMetrics(data.projects);
+      const budgetPercentage = projectMetrics.total ? Math.round(projectMetrics.used / projectMetrics.total * 100) : 0;
       const serverTotal = indicators.commissioned + indicators.temporary + indicators.permanent;
       const serverMax = Math.max(indicators.commissioned, indicators.temporary, indicators.permanent, 1);
-      document.getElementById("metric-active").textContent = indicators.active;
-      document.getElementById("metric-late").textContent = String(indicators.late).padStart(2, "0");
-      document.getElementById("metric-critical").textContent = `${indicators.critical} críticas`;
-      document.getElementById("metric-progress").textContent = `${indicators.progress}%`;
+      document.getElementById("metric-active").textContent = projectMetrics.active;
+      document.getElementById("metric-active-detail").textContent =
+        `${projectMetrics.active} de ${data.projects.length} projetos`;
+      document.getElementById("metric-late").textContent = String(projectMetrics.late).padStart(2, "0");
+      document.getElementById("metric-critical").textContent = `${projectMetrics.critical} críticas`;
+      document.getElementById("metric-progress").textContent = `${projectMetrics.progress}%`;
+      document.getElementById("metric-progress-detail").textContent =
+        `Média de ${data.projects.length} projeto${data.projects.length === 1 ? "" : "s"}`;
       document.getElementById("metric-budget").textContent = `${budgetPercentage}%`;
-      document.getElementById("metric-budget-detail").textContent = `${formatCurrency(indicators.used)} de ${formatCurrency(indicators.total)}`;
+      document.getElementById("metric-budget-detail").textContent =
+        `${formatCurrency(projectMetrics.used)} de ${formatCurrency(projectMetrics.total)}`;
       document.getElementById("metric-servers").textContent = serverTotal;
       document.getElementById("metric-servers-detail").textContent =
         `${indicators.commissioned} comissionados · ${indicators.temporary} temporários · ${indicators.permanent} efetivos · Total: ${serverTotal}`;
@@ -896,12 +912,6 @@
       document.getElementById("project-budget").value = project ? project.budget : 0;
       document.getElementById("project-deadline").value = project ? project.deadline : "";
       document.getElementById("project-late").value = project ? String(project.late) : "false";
-      document.getElementById("indicator-active").value = data.indicators.active;
-      document.getElementById("indicator-late").value = data.indicators.late;
-      document.getElementById("indicator-critical").value = data.indicators.critical;
-      document.getElementById("indicator-progress").value = data.indicators.progress;
-      document.getElementById("indicator-used").value = data.indicators.used;
-      document.getElementById("indicator-total").value = data.indicators.total;
       document.getElementById("indicator-commissioned").value = data.indicators.commissioned;
       document.getElementById("indicator-temporary").value = data.indicators.temporary;
       document.getElementById("indicator-permanent").value = data.indicators.permanent;
@@ -1006,13 +1016,14 @@
         else data.projects.unshift(project);
       } else if (activePane === "indicators-pane") {
         if (!indicatorForm.reportValidity()) return;
+        const projectMetrics = calculateProjectMetrics(data.projects);
         data.indicators = {
-          active: Number(document.getElementById("indicator-active").value),
-          late: Number(document.getElementById("indicator-late").value),
-          critical: Number(document.getElementById("indicator-critical").value),
-          progress: Number(document.getElementById("indicator-progress").value),
-          used: Number(document.getElementById("indicator-used").value),
-          total: Number(document.getElementById("indicator-total").value),
+          active: projectMetrics.active,
+          late: projectMetrics.late,
+          critical: projectMetrics.critical,
+          progress: projectMetrics.progress,
+          used: projectMetrics.used,
+          total: projectMetrics.total,
           commissioned: Number(document.getElementById("indicator-commissioned").value),
           temporary: Number(document.getElementById("indicator-temporary").value),
           permanent: Number(document.getElementById("indicator-permanent").value)
