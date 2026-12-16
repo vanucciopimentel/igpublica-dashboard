@@ -1,4 +1,4 @@
-# Painel de Gestão - Agrestina
+# Painel de Gestão - Agrestina 2027
 
 Dashboard estático hospedado no GitHub Pages, com projetos, indicadores,
 responsáveis e servidores sincronizados em tempo real pelo Cloud Firestore.
