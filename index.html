@@ -438,7 +438,7 @@
         </article>
         <article class="card panel">
           <div class="panel-heading">
-            <div><h2>Emendas parlamentares previstas</h2><div class="panel-subtitle">Valores previstos por deputado</div></div>
+            <div><h2>Emendas parlamentares previstas</h2><div class="panel-subtitle">Valores previstos por deputado/senador</div></div>
           </div>
           <div class="finance-total-row"><strong>Total previsto</strong><strong class="finance-total" id="amendment-total">R$ 0</strong></div>
           <ul class="amendment-list" id="amendment-list"></ul>
@@ -533,9 +533,9 @@
           </section>
           <section class="finance-form-section">
             <h3>Emendas parlamentares previstas</h3>
-            <small class="form-hint">Informe o deputado e o respectivo valor previsto; o total será calculado automaticamente.</small>
+            <small class="form-hint">Informe o deputado ou senador e o respectivo valor previsto; o total será calculado automaticamente.</small>
             <div class="amendment-edit-list" id="amendment-edit-list"></div>
-            <button class="secondary-button" id="add-amendment" type="button">＋ Adicionar deputado</button>
+            <button class="secondary-button" id="add-amendment" type="button">＋ Adicionar deputado/senador</button>
           </section>
         </div>
       </div>
@@ -914,7 +914,7 @@
       deputyField.className = "form-field";
       const deputyLabel = document.createElement("label");
       deputyLabel.htmlFor = `${rowId}-deputy`;
-      deputyLabel.textContent = "Deputado";
+      deputyLabel.textContent = "Deputado/Senador";
       const deputyInput = document.createElement("input");
       deputyInput.id = `${rowId}-deputy`;
       deputyInput.type = "text";
@@ -941,7 +941,7 @@
       removeButton.className = "secondary-button remove-amendment";
       removeButton.type = "button";
       removeButton.textContent = "Remover";
-      removeButton.setAttribute("aria-label", `Remover emenda de ${deputy || "deputado"}`);
+      removeButton.setAttribute("aria-label", `Remover emenda de ${deputy || "parlamentar"}`);
       row.append(deputyField, amountField, removeButton);
       return row;
     }
@@ -1025,7 +1025,7 @@
         });
         const uniqueDeputies = new Set(amendments.map(item => item.deputy.toLocaleLowerCase("pt-BR")));
         if (uniqueDeputies.size !== amendments.length) {
-          showToast("Cada deputado deve aparecer apenas uma vez.");
+          showToast("Cada deputado ou senador deve aparecer apenas uma vez.");
           return;
         }
         data.personnelExpenses = monthlyExpenseInputs.map(input => input.valueAsNumber);
