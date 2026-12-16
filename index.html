@@ -156,6 +156,11 @@
     .projects-panel { padding: 19px 0 0; overflow: hidden; }
     .projects-heading { padding: 0 20px 16px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
     .project-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+    .report-panel { padding: 20px; margin-top: 19px; }
+    .report-content { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 16px; }
+    .report-description { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 0; }
+    .report-actions { display: flex; align-items: center; flex: 0 0 auto; }
+    .report-actions .primary-button { height: 42px; }
     .search { width: 177px; }
     .table-wrap { overflow-x: auto; }
     table { border-collapse: collapse; width: 100%; text-align: left; white-space: nowrap; }
@@ -274,6 +279,7 @@
       .status-content { justify-content: space-around; }
       .dashboard-footer { align-items: flex-start; flex-direction: column; gap: 10px; }
       .footer-note { text-align: left; }
+      .report-content { align-items: flex-start; flex-direction: column; }
     }
   </style>
 </head>
@@ -299,7 +305,7 @@
           <a href="#projetos"><span class="nav-icon">☷</span> Tarefas</a>
           <a href="#projetos"><span class="nav-icon">◷</span> Cronograma</a>
           <a href="#projetos"><span class="nav-icon">♙</span> Equipe</a>
-          <a href="#projetos"><span class="nav-icon">▤</span> Relatórios</a>
+          <a href="#relatorios"><span class="nav-icon">▤</span> Relatórios</a>
         </nav>
       </div>
       <div class="side-bottom">
@@ -469,6 +475,17 @@
             <tbody id="project-rows"></tbody>
           </table>
           <div id="empty-state" class="empty-state" hidden>Nenhum projeto encontrado com esses filtros.</div>
+        </div>
+      </section>
+      <section class="card report-panel" id="relatorios" aria-labelledby="report-title">
+        <div class="panel-heading">
+          <div><h2 id="report-title">Relatórios</h2><div class="panel-subtitle">Exportação em PDF</div></div>
+        </div>
+        <div class="report-content">
+          <p class="report-description">Gere um relatório completo com todos os projetos do ano selecionado, incluindo responsáveis, progresso, status, orçamento, prazo e situação de atraso.</p>
+          <div class="report-actions">
+            <button class="primary-button" id="generate-project-report" type="button">↓ Gerar relatório PDF</button>
+          </div>
         </div>
       </section>
       <footer class="dashboard-footer">
@@ -770,6 +787,117 @@
       return { active, late, critical, progress, used: Math.round(used), total };
     }
 
+    function generateProjectReport() {
+      const button = document.getElementById("generate-project-report");
+      button.disabled = true;
+      button.textContent = "Gerando…";
+
+      try {
+        const projectMetrics = calculateProjectMetrics(data.projects);
+        const now = new Intl.DateTimeFormat("pt-BR", {
+          dateStyle: "short",
+          timeStyle: "short"
+        }).format(new Date());
+
+        const lines = [
+          { text: "Painel de Gestão - Agrestina", size: 10, bold: false, space: 4 },
+          { text: `Ano: ${selectedYear} | Gerado em ${now}`, size: 9, bold: false, space: 10 },
+          { text: `${data.projects.length} projetos | ${projectMetrics.active} em andamento | ${projectMetrics.late} atrasados`, size: 9, bold: false, space: 12 }
+        ];
+
+        data.projects.forEach((project, index) => {
+          lines.push({ text: `${index + 1}. ${project.name || "Projeto sem nome"} (${project.code || "Sem código"})`, size: 11, bold: false, space: 4 });
+          lines.push({ text: `   Responsáveis: ${projectOwners(project).join(", ") || "Não informado"}`, size: 9, bold: false, space: 2 });
+          lines.push({ text: `   Progresso: ${Number(project.progress || 0)}% | Status: ${labels[project.status] || project.status || "Não informado"}`, size: 9, bold: false, space: 2 });
+          lines.push({ text: `   Orçamento: ${formatCurrency(Number(project.budget || 0))} | Prazo: ${project.deadline || "Não informado"} | Atrasado: ${project.late ? "Sim" : "Não"}`, size: 9, bold: false, space: 8 });
+        });
+        if (!data.projects.length) {
+          lines.push({ text: "Nenhum projeto cadastrado para este ano.", size: 10, bold: false, space: 4 });
+        }
+
+        const pageHeight = 595;
+        const pageWidth = 842;
+        const top = 540;
+        const bottom = 42;
+        const pages = [];
+        let currentPage = [];
+        let y = top;
+        currentPage.push({ text: "Relatório de Projetos", size: 18, bold: false, y: 560 });
+
+        lines.forEach(line => {
+          const lineHeight = line.size + 4 + (line.space || 0);
+          if (y - lineHeight < bottom) {
+            pages.push(currentPage);
+            currentPage = [];
+            y = top;
+          }
+          y -= lineHeight;
+          currentPage.push({ ...line, y });
+        });
+        pages.push(currentPage);
+
+        const latin1Hex = text => {
+          let hex = "";
+          for (const character of String(text)) {
+            const code = character.codePointAt(0);
+            hex += (code <= 255 ? code : 63).toString(16).padStart(2, "0").toUpperCase();
+          }
+          return hex;
+        };
+        const textCommand = text => `(<${latin1Hex(text)}>) Tj`;
+        const objects = [];
+        objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+        objects[2] = `<< /Type /Pages /Kids [${pages.map((_, index) => `${4 + index * 2} 0 R`).join(" ")}] /Count ${pages.length} >>`;
+        objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+
+        pages.forEach((pageLines, pageIndex) => {
+          const pageObjectId = 4 + pageIndex * 2;
+          const contentObjectId = pageObjectId + 1;
+          objects[pageObjectId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contentObjectId} 0 R >>`;
+          const commands = ["BT"];
+          pageLines.forEach(line => {
+            commands.push(`/F1 ${line.size} Tf`, `1 0 0 1 42 ${line.y} Tm`, textCommand(line.text));
+          });
+          commands.push("ET", "0 0 0 RG 0.6 w", "42 35 m 800 35 l S", "BT", "/F1 8 Tf");
+          commands.push(`1 0 0 1 42 20 Tm`, textCommand("Instituto de Gestão Pública"));
+          commands.push(`1 0 0 1 800 20 Tm`, textCommand(`Página ${pageIndex + 1} de ${pages.length}`), "ET");
+          const content = commands.join("\n");
+          objects[contentObjectId] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
+        });
+
+        let pdf = "%PDF-1.4\n%PGPDF\n";
+        const offsets = [0];
+        for (let objectId = 1; objectId < objects.length; objectId++) {
+          offsets[objectId] = pdf.length;
+          pdf += `${objectId} 0 obj\n${objects[objectId]}\nendobj\n`;
+        }
+        const xrefOffset = pdf.length;
+        pdf += `xref\n0 ${objects.length}\n`;
+        pdf += "0000000000 65535 f \n";
+        for (let objectId = 1; objectId < objects.length; objectId++) {
+          pdf += `${String(offsets[objectId]).padStart(10, "0")} 00000 n \n`;
+        }
+        pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
+        const blob = new Blob([pdf], { type: "application/pdf" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `relatorio-projetos-${selectedYear}.pdf`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Relatório PDF gerado com sucesso.");
+      } catch (error) {
+        console.error("PDF report generation failed:", error);
+        showToast("Não foi possível gerar o relatório PDF.");
+      } finally {
+        button.disabled = false;
+        button.textContent = "↓ Gerar relatório PDF";
+      }
+    }
+
     function renderIndicators() {
       const indicators = data.indicators;
       const projectMetrics = calculateProjectMetrics(data.projects);
@@ -1055,6 +1183,12 @@
     search.addEventListener("input", renderProjects);
     filter.addEventListener("change", renderProjects);
     responsibleFilter.addEventListener("change", renderProjects);
+    document.getElementById("generate-project-report").addEventListener("click", generateProjectReport);
+    document.querySelectorAll("nav a").forEach(link => {
+      link.addEventListener("click", () => {
+        document.querySelectorAll("nav a").forEach(item => item.classList.toggle("active", item === link));
+      });
+    });
     document.getElementById("new-project").addEventListener("click", () => openModal());
     document.getElementById("manage-data").addEventListener("click", () => openModal());
     document.getElementById("close-modal").addEventListener("click", closeModal);
