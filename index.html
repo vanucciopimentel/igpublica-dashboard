@@ -63,7 +63,7 @@
     .overview p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
     .period-select, .filter-select, .search { height: 38px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #566076; padding: 0 11px; font-size: 12px; outline: none; }
     .period-select:focus, .filter-select:focus, .search:focus { border-color: var(--brand-teal); box-shadow: 0 0 0 3px #08908820; }
-    .metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 15px; margin-bottom: 19px; }
+    .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; margin-bottom: 19px; }
     .card { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; }
     .metric { padding: 17px 18px 16px; min-height: 126px; }
     .metric-label { color: var(--muted); font-size: 12px; font-weight: 550; }
@@ -363,6 +363,10 @@
         <article class="card metric">
           <div class="metric-label">Total de servidores</div><div class="metric-main"><div class="metric-value" id="metric-servers">516</div><div class="metric-icon">♙</div></div>
           <div class="metric-note"><span id="metric-servers-detail">31 comissionados · 73 temporários · 412 efetivos</span></div>
+        </article>
+        <article class="card metric">
+          <div class="metric-label">Aprovação da gestão</div><div class="metric-main"><div class="metric-value">83%</div><div class="metric-icon">✓</div></div>
+          <div class="metric-note">Informação da última pesquisa IGPública de setembro de 2026</div>
         </article>
       </section>
 
