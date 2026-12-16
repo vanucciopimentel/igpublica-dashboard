@@ -259,8 +259,8 @@
         <div class="workspace">Conta</div>
         <nav><a href="#configuracoes"><span class="nav-icon">⚙</span> Configurações</a></nav>
         <div class="profile">
-          <div class="avatar">MC</div>
-          <div><strong>Marina Costa</strong><small>Gerente de projetos</small></div>
+          <div class="avatar" id="profile-avatar"></div>
+          <div><strong id="profile-name"></strong><small>Gerente de projetos</small></div>
         </div>
       </div>
     </aside>
@@ -891,6 +891,14 @@
           console.error("Firestore listener failed:", error);
         });
         authScreen.hidden = true;
+        const profileName = user.displayName?.trim() || user.email;
+        document.getElementById("profile-name").textContent = profileName;
+        document.getElementById("profile-avatar").textContent = profileName
+          .split(/\s+/)
+          .slice(0, 2)
+          .map(part => part[0])
+          .join("")
+          .toLocaleUpperCase("pt-BR");
         document.getElementById("auth-user").textContent = user.email;
         document.getElementById("auth-user").hidden = false;
         document.getElementById("sync-status").textContent = "Sincronizado";
